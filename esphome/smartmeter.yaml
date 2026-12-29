@@ -1,14 +1,13 @@
 # ESPHome smart meter reader. Select the meter under `packages`.
 substitutions:
-  firmware_version: "00.00.02"
+  firmware_version: "00.00.03"
   # IR receiver of the bitShake SmartMeterReader AIR.
   rx_pin: GPIO5
+  # Shortest time between two published values.
+  report_interval: 10s
 
 packages:
   meter: !include meters/iskra_am550.yaml
-
-external_components:
-  - source: components
 
 esphome:
   name: smartmeter

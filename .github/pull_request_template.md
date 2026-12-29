@@ -4,7 +4,7 @@
 
 ## Evidence and tests
 
-- [ ] Host tests
+- [ ] Host tests (if own code changed)
 - [ ] ESPHome builds
 - [ ] Changelog updated (if milestone)
 - [ ] Version and tag verified (maintainer)

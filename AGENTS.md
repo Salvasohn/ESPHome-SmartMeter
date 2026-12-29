@@ -13,7 +13,7 @@ These rules apply to every contribution to this repository. All source, comments
 
 ## Repository layout
 
-- `esphome/`: device configurations, `meters/` (one ESPHome package per meter), `components/` (only what ESPHome does not provide) and `tests/` (host).
+- `esphome/`: device configurations, `meters/` (one ESPHome package per meter), and, only if ESPHome provides no decoder, `components/` with `tests/` (host).
 - `hardware/`: reading head, wiring and interface notes.
 
 ## Meters
@@ -21,6 +21,7 @@ These rules apply to every contribution to this repository. All source, comments
 - Every meter is one file `esphome/meters/<vendor>_<model>.yaml`; device files only select it.
 - Decoding done by own code lives in one library header per meter (`components/<meter>/<meter>_decoder.h`), free of ESPHome dependencies.
 - Only implement meters the owner asks for.
+- The configuration running on the owner's device is the reference, ahead of the meter's name.
 - Prefer built-in ESPHome components (`sml`, `dsmr`, `dlms_meter`, `modbus_controller`, `vbus`, `pulse_meter`). Write own code only when none fits, and say why in the package header.
 - Record the source of each definition. The [Tasmota descriptors](https://tasmota.github.io/docs/Smart-Meter-Interface/) are the reference list; implement from their description, don't copy Tasmota source code.
 - State per meter whether it is verified on hardware, by synthetic test or by build only.

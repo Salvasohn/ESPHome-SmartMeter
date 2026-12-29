@@ -1,4 +1,4 @@
-name: Host tests and ESPHome builds
+name: ESPHome build
 
 on:
   pull_request:
@@ -13,24 +13,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    name: C++ host tests
+  esphome:
+    name: ESPHome build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Application version matches VERSION
         run: |
           for f in esphome/smartmeter*.yaml; do grep -q "firmware_version: \"$(cat VERSION)\"" "$f"; done
-      - name: Install Mbed TLS
-        run: sudo apt-get update && sudo apt-get install -y libmbedtls-dev
-      - name: Host tests
-        run: esphome/tests/run.sh
-
-  esphome:
-    name: ESPHome build
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
