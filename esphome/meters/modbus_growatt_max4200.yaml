@@ -1,0 +1,114 @@
+# Growatt MAX4200. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Growatt MAX4200 (MODBus)")
+#   +1,18,m,0,9600,GRW,19,5,01040026,01040028,01040005,01040009,01030003
+#   1,010404UUuu@i0:10,Netzspannung,V,mainsv,1
+#   1,010404xxxxUUuu@i0:10,Einspeisestrom,A,mainsc,1
+#   1,010404UUuuUUuu@i1:10,Einspeiseleistung,W,mainsw,1
+#   1,010404UUuuUUuu@i2:10,string 1 unten,W,s1w,1
+#   1,010404UUuuUUuu@i3:10,string 2 oben,W,s2w,1
+#   1,010304UUuu@i4:1,limit,%,limit,0
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_1
+    address: 1
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: mains_voltage
+    name: "Mains voltage"
+    register_type: read
+    address: 0x0026
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: feed_in_current
+    name: "Feed-in current"
+    register_type: read
+    address: 0x0027
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: feed_in_power
+    name: "Feed-in power"
+    register_type: read
+    address: 0x0028
+    value_type: U_DWORD
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: string_1_lower_power
+    name: "String 1 lower power"
+    register_type: read
+    address: 0x0005
+    value_type: U_DWORD
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: string_2_upper_power
+    name: "String 2 upper power"
+    register_type: read
+    address: 0x0009
+    value_type: U_DWORD
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_limit
+    name: "Power limit"
+    register_type: holding
+    address: 0x0003
+    value_type: U_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "%"
+    state_class: measurement

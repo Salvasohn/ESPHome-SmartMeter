@@ -1,0 +1,152 @@
+# DEYE. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "DEYE (MODBus)")
+#   +1,4,m,0,9600,Deye,2,1,01030271,0103028D,0103024C,0103024E,010302A0,010302A1,0103029B,01030298,01030299,0103029A
+#   1,010304SSss@i0:1,Total Grid Power,W,Total_Grid_Power,0
+#   1,010304SSss@i1:1,Total Load Power,W,Total_Load_Power,0
+#   1,010304SSss@i2:1,Battery SOC,%%,Battery_SOC,0
+#   1,010304SSss@i3:1,Battery Power,W,Battery_Power,0
+#   1,010304SSss@i4:1,PV1 Power,W,PV1_Power,0
+#   1,010304SSss@i5:1,PV2 Power,W,PV2_Power,0
+#   1,010304SSss@i6:1,Total Gen Power,W,Total_Gen_Power,0
+#   1,010304SSss@i7:1,Gen Power L1,W,Gen_Power_L1,0
+#   1,010304SSss@i8:1,Gen Power L2,W,Gen_Power_L2,0
+#   1,010304SSss@i9:1,Gen Power L3,W,Gen_Power_L3,0
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_1
+    address: 1
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: total_grid_power
+    name: "Total Grid Power"
+    register_type: holding
+    address: 0x0271
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: total_load_power
+    name: "Total Load Power"
+    register_type: holding
+    address: 0x028D
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: battery_soc
+    name: "Battery SOC"
+    register_type: holding
+    address: 0x024C
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "%"
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: battery_power
+    name: "Battery Power"
+    register_type: holding
+    address: 0x024E
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: pv1_power
+    name: "PV1 Power"
+    register_type: holding
+    address: 0x02A0
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: pv2_power
+    name: "PV2 Power"
+    register_type: holding
+    address: 0x02A1
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: total_gen_power
+    name: "Total Gen Power"
+    register_type: holding
+    address: 0x029B
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: gen_power_l1
+    name: "Gen Power L1"
+    register_type: holding
+    address: 0x0298
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: gen_power_l2
+    name: "Gen Power L2"
+    register_type: holding
+    address: 0x0299
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: gen_power_l3
+    name: "Gen Power L3"
+    register_type: holding
+    address: 0x029A
+    value_type: S_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement

@@ -1,0 +1,318 @@
+# Carlo Gavazzi EM340. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Carlo Gavazzi EM340 (MODBus RTU)")
+#   +1,13,m,0,115200,MODBUS,12,2,01030000,01030002,01030004,0103000C,0103000E,01030010,01030012,01030014,01030016,01030018,0103001A,0103001C,0103001E,01030020,01030022,01030034,01030038,0103002e,0103002f,01030030,0103004e
+#   1,010304SSssSSsss@i0:10,Voltage L1,V,Voltage_L1,1
+#   1,010304SSssSSsss@i1:10,Voltage L2,V,Voltage_L2,1
+#   1,010304SSssSSsss@i2:10,Voltage L3,V,Voltage_L3,1
+#   1,010304SSssSSsss@i3:1000,Current L1,A,Current_L1,3
+#   1,010304SSssSSsss@i4:1000,Current L2,A,Current_L2,3
+#   1,010304SSssSSsss@i5:1000,Current L3,A,Current_L3,3
+#   1,010304SSssSSsss@i6:10,Power L1,W,Power_L1,1
+#   1,010304SSssSSsss@i7:10,Power L2,W,Power_L2,1
+#   1,010304SSssSSsss@i8:10,Power L3,W,Power_L3,1
+#   1,010304SSssSSsss@i9:10,Power VA L1,VA,Power_va_L1,1
+#   1,010304SSssSSsss@i10:10,Power VA L2,VA,Power_va_L2,1
+#   1,010304SSssSSsss@i11:10,Power VA L3,VA,Power_va_L3,1
+#   1,010304SSssSSsss@i12:10,Power var L1,var,Power_var_L1,1
+#   1,010304SSssSSsss@i13:10,Power var L2,var,Power_var_L2,1
+#   1,010304SSssSSsss@i14:10,Power var L3,var,Power_var_L3,1
+#   1,010304SSssSSsss@i15:10,Energy Tot,kWh,Energy_Tot,1
+#   1,010304SSssSSsss@i16:10,Energy Demand,W,Energy_Demand,1
+#   1,010304SSss@i17:1000,PF L1,PF,PF_L1,1
+#   1,010304SSss@i18:1000,PF L2,PF,PF_L2,1
+#   1,010304SSss@i19:1000,PF L3,PF,PF_L3,1
+#   1,010304SSssSSsss@i20:10,Energy Tot Export,kWh,Energy_Tot_Export,1
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 115200
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_1
+    address: 1
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_l1
+    name: "Voltage L1"
+    register_type: holding
+    address: 0x0000
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_l2
+    name: "Voltage L2"
+    register_type: holding
+    address: 0x0002
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_l3
+    name: "Voltage L3"
+    register_type: holding
+    address: 0x0004
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_l1
+    name: "Current L1"
+    register_type: holding
+    address: 0x000C
+    value_type: S_DWORD_R
+    accuracy_decimals: 3
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_l2
+    name: "Current L2"
+    register_type: holding
+    address: 0x000E
+    value_type: S_DWORD_R
+    accuracy_decimals: 3
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_l3
+    name: "Current L3"
+    register_type: holding
+    address: 0x0010
+    value_type: S_DWORD_R
+    accuracy_decimals: 3
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_l1
+    name: "Power L1"
+    register_type: holding
+    address: 0x0012
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_l2
+    name: "Power L2"
+    register_type: holding
+    address: 0x0014
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_l3
+    name: "Power L3"
+    register_type: holding
+    address: 0x0016
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_va_l1
+    name: "Power VA L1"
+    register_type: holding
+    address: 0x0018
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "VA"
+    device_class: apparent_power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_va_l2
+    name: "Power VA L2"
+    register_type: holding
+    address: 0x001A
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "VA"
+    device_class: apparent_power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_va_l3
+    name: "Power VA L3"
+    register_type: holding
+    address: 0x001C
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "VA"
+    device_class: apparent_power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_var_l1
+    name: "Power var L1"
+    register_type: holding
+    address: 0x001E
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "var"
+    device_class: reactive_power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_var_l2
+    name: "Power var L2"
+    register_type: holding
+    address: 0x0020
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "var"
+    device_class: reactive_power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_var_l3
+    name: "Power var L3"
+    register_type: holding
+    address: 0x0022
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "var"
+    device_class: reactive_power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_total
+    name: "Energy Total"
+    register_type: holding
+    address: 0x0034
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_demand
+    name: "Energy Demand"
+    register_type: holding
+    address: 0x0038
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: pf_l1
+    name: "PF L1"
+    register_type: holding
+    address: 0x002E
+    value_type: S_WORD
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: pf_l2
+    name: "PF L2"
+    register_type: holding
+    address: 0x002F
+    value_type: S_WORD
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: pf_l3
+    name: "PF L3"
+    register_type: holding
+    address: 0x0030
+    value_type: S_WORD
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_total_export
+    name: "Energy Total Export"
+    register_type: holding
+    address: 0x004E
+    value_type: S_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    filters:
+      - multiply: 0.1

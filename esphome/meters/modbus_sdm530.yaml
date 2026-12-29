@@ -1,0 +1,141 @@
+# SDM530. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "SDM530 (MODBus)")
+#   +1,3,m,0,9600,MODBUS,1,1,01040000,01040002,01040004,01040006,01040008,0104000a,0104000c,0104000e,01040010
+#   1,010404ffffffff@i0:1,Voltage P1,V,Voltage_P1,2
+#   1,010404ffffffff@i1:1,Voltage P2,V,Voltage_P2,2
+#   1,010404ffffffff@i2:1,Voltage P3,V,Voltage_P3,2
+#   1,010404ffffffff@i3:1,Current P1,A,Current_P1,2
+#   1,010404ffffffff@i4:1,Current P2,A,Current_P2,2
+#   1,010404ffffffff@i5:1,Current P3,A,Current_P3,2
+#   1,010404ffffffff@i6:1,Active Power P1,W,Power_P1,2
+#   1,010404ffffffff@i7:1,Active Power P2,W,Power_P2,2
+#   1,010404ffffffff@i8:1,Active Power P3,W,Power_P3,2
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_1
+    address: 1
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_p1
+    name: "Voltage P1"
+    register_type: read
+    address: 0x0000
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_p2
+    name: "Voltage P2"
+    register_type: read
+    address: 0x0002
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_p3
+    name: "Voltage P3"
+    register_type: read
+    address: 0x0004
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_p1
+    name: "Current P1"
+    register_type: read
+    address: 0x0006
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_p2
+    name: "Current P2"
+    register_type: read
+    address: 0x0008
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_p3
+    name: "Current P3"
+    register_type: read
+    address: 0x000A
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: active_power_p1
+    name: "Active Power P1"
+    register_type: read
+    address: 0x000C
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: active_power_p2
+    name: "Active Power P2"
+    register_type: read
+    address: 0x000E
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: active_power_p3
+    name: "Active Power P3"
+    register_type: read
+    address: 0x0010
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
