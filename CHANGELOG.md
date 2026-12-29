@@ -1,5 +1,9 @@
 # Changelog
 
+## 00.00.05 — 2026-12-29
+
+- Fix: energy import and export were 10 times too high (seen on hardware). ESPHome's `sml` does not apply the telegram's scaler; the factor to kWh is now 0.0001.
+
 ## 00.00.04 — 2026-12-29
 
 - Fix: send the meter number as hex. As binary text it made Home Assistant drop the connection in a loop, so no value arrived (seen on hardware with 00.00.03).

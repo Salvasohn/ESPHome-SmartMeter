@@ -6,7 +6,7 @@ ESPHome firmware that reads an electricity meter through its customer interface 
 
 One meter is implemented: the owner's "Iskra AM550", read as **unencrypted SML** like the Tasmota script that runs on the device. Everything meter specific (baud rate, OBIS codes, scaling, names) is in one file, [`esphome/meters/iskra_am550.yaml`](esphome/meters/iskra_am550.yaml). ESPHome's `sml` component decodes it; there is no own code.
 
-Status: runs on the owner's reader and receives the meter's SML (seen with 00.00.03). The readings are **not yet verified** against the meter.
+Status: runs on the owner's reader and receives the meter's SML (seen with 00.00.03). Energy was 10 times too high with 00.00.04; the corrected scaling of 00.00.05 is **not yet verified** against the meter.
 
 Reader: [bitShake SmartMeterReader AIR](https://www.amazon.de/dp/B0CCMXSPVX), see [hardware](hardware/README.md).
 
