@@ -1,59 +1,144 @@
 # ESPHome SmartMeter
 
-ESPHome firmware that reads an electricity meter through its customer interface and reports the readings to Home Assistant. It replaces a Tasmota reader with the Smart Meter Interface.
+ESPHome firmware that reads an electricity meter through its optical (IR) customer interface and reports the readings to Home Assistant, without cloud or MQTT broker. It replaces a Tasmota reading head running the Smart Meter Interface.
 
-## Meter
+| Entity | OBIS | Unit | Content |
+| --- | --- | --- | --- |
+| Energy import | 1-0:1.8.0 | kWh | meter register, energy taken from the grid |
+| Energy export | 1-0:2.8.0 | kWh | meter register, energy fed into the grid |
+| Power | 1-0:16.7.0 | W | current power |
+| Meter number | 1-0:96.1.0 | hex | server ID of the meter (diagnostic) |
+| Invalid values | — | count | dropped values and damaged telegrams since start (diagnostic) |
+| Restart in safe mode | — | button | recovery and updates, see [below](#updating) |
 
-One meter is implemented: the owner's "Iskra AM550", read as **unencrypted SML** like the Tasmota script that runs on the device. Everything meter specific (baud rate, OBIS codes, scaling, names) is in one file, [`esphome/meters/iskra_am550.yaml`](esphome/meters/iskra_am550.yaml). ESPHome's `sml` component decodes it; there is no own code.
+Values are published at most every 10 s.
 
-Status: runs on the owner's reader and receives the meter's SML (seen with 00.00.03). The owner confirmed the readings of 00.00.05.
+## Supported hardware
 
-Reader: [bitShake SmartMeterReader AIR](https://www.amazon.de/dp/B0CCMXSPVX), see [hardware](hardware/README.md).
+| Part | Used here |
+| --- | --- |
+| Reading head | [bitShake SmartMeterReader AIR](https://www.amazon.de/dp/B0CCMXSPVX) (ESP32-C3, IR receive on GPIO5) |
+| Meter | unencrypted binary **SML**, 9600 baud. The owner calls it "Iskra AM550"; its server ID reports the manufacturer code `ITR` (Itron) |
 
-## Setup
+One meter is implemented. It is **not** the encrypted DLMS variant that the Tasmota documentation lists as "Iskra AM550". Status: the readings are confirmed on one unit; the spike filter and error counter are tested on the host only.
 
-1. Back up your Tasmota settings and script; they are the way back.
-2. In the ESPHome dashboard create a device and replace its configuration with [`esphome/smartmeter_standalone.yaml`](esphome/smartmeter_standalone.yaml).
-3. Add the entries of [`esphome/secrets.example.yaml`](esphome/secrets.example.yaml) to your `secrets.yaml`, including a read-only GitHub token while this repository is private.
-4. Install. The first installation from Tasmota is described in [hardware](hardware/README.md).
+## Installation
 
-## Entities
+You need ESPHome 2026.12 or newer, Home Assistant and, for the first installation, USB access to the reading head.
 
-| Entity | OBIS | Unit |
+### 1. Secure the way back
+
+On a Tasmota reader, save **Configuration → Backup Configuration** and the script, then read the whole flash:
+
+```bash
+python -m esptool --chip esp32c3 --port COM4 read-flash 0 ALL tasmota-backup.bin
+```
+
+Keep the file private; it contains your Wi-Fi credentials. Replace `COM4` with your port.
+
+### 2. Create the device in ESPHome
+
+1. Create a new device and replace its configuration with [`esphome/smartmeter_standalone.yaml`](esphome/smartmeter_standalone.yaml). The meter definition is downloaded from this repository, from the version tag in `firmware_version`.
+2. Change `name` and `friendly_name` if you like.
+3. Add the entries of [`esphome/secrets.example.yaml`](esphome/secrets.example.yaml) to your `secrets.yaml`. A key for `api_encryption_key` is generated on the [ESPHome API page](https://esphome.io/components/api/).
+
+### 3. Flash over USB
+
+In the ESPHome dashboard choose **Install → Manual download → Factory format** and write the file:
+
+```bash
+python -m esptool --chip esp32c3 --port COM4 write-flash 0x0 smartmeter-factory.bin
+```
+
+This also replaces Tasmota's partition table, so later updates work over Wi-Fi.
+
+### 4. Add to Home Assistant
+
+Home Assistant offers the new ESPHome device under **Settings → Devices & services**. Enter your `api_encryption_key`. Put the reading head on the meter and compare the first readings with the meter's display.
+
+## Updating
+
+Set `firmware_version` in your YAML to the new version and install over Wi-Fi. See the [changelog](CHANGELOG.md).
+
+A unit that was converted through Tasmota's web update keeps Tasmota's partitions and logs `OTA updates are impossible`. Flash it once over USB as above, or see [hardware](hardware/README.md#converted-without-usb).
+
+## Configuration
+
+Set these under `substitutions` in your YAML.
+
+| Substitution | Default | Meaning |
 | --- | --- | --- |
-| Energy import | 1-0:1.8.0 | kWh |
-| Energy export | 1-0:2.8.0 | kWh |
-| Power | 1-0:16.7.0 | W |
-| Meter number | 1-0:96.1.0 | text |
-| Invalid values | — | count since start |
-
-Values are published at most every `report_interval` (10 s). If nothing arrives, check the position of the reading head.
+| `rx_pin` | GPIO5 | IR receive pin |
+| `report_interval` | 10s | shortest time between two published values |
+| `max_power_kw` | 30 | highest power the connection can carry |
+| `max_power_step_w` | 5000 | a larger power change between two telegrams must be seen twice |
+| `confirm_count` | 10 | telegrams after which a rejected energy value that stays is accepted |
 
 ## Spike filter
 
-Implausible values from the meter are dropped before they reach Home Assistant; the log shows `spike_filter` warnings for them.
+Implausible values are dropped before they reach Home Assistant:
 
-| Check | Substitution | Default |
-| --- | --- | --- |
-| Energy never falls and grows no faster than the connection allows | `max_power_kw` | 30 |
-| Power outside that range is dropped | `max_power_kw` | 30 |
-| A larger power change between two telegrams must be seen twice | `max_power_step_w` | 5000 |
-| A rejected energy value that stays is accepted after | `confirm_count` telegrams | 10 |
+- an energy register that falls, or grows faster than `max_power_kw` allows;
+- a power beyond `max_power_kw`;
+- a power jump above `max_power_step_w` that the next telegram does not confirm.
 
-**Invalid values** counts every dropped value and every telegram with a checksum error since the last start. Each one is logged as a `spike_filter` warning with the reason, the value, the last accepted value, the difference, the time since then and the allowed limit. A power step over `max_power_step_w` that the next telegram confirms is real and is not counted.
+**Invalid values** counts each of them, and each telegram with a checksum error. Every one is logged as a `spike_filter` warning with the reason, the value, the last accepted value, the difference, the time since then and the limit, as far as they apply.
 
-After a start the energy sensors wait for three matching telegrams. A wrong value inside the plausible range cannot be recognised.
+After a start the energy sensors wait for three matching telegrams. A wrong value inside the plausible range cannot be recognised, and one that stays for `confirm_count` telegrams is taken over.
+
+## Another SML meter
+
+Everything specific to the meter is in [`esphome/meters/iskra_am550.yaml`](esphome/meters/iskra_am550.yaml): baud rate, OBIS codes, scaling and filter. Copy it, adapt it and select your file in the device configuration.
+
+**Check the scaling.** ESPHome's `sml` publishes the raw integer and ignores the scaler in the telegram, while Tasmota applies it. The factor `0.0001` fits a meter that counts in 0.1 Wh. If readings are off by a power of ten, this factor is the cause; a meter whose precision setting changes also changes it.
+
+## Troubleshooting
+
+| Symptom | Cause |
+| --- | --- |
+| All entities "unavailable" | Home Assistant is not connected to the device; check its ESPHome log |
+| Entities "unknown" | no telegram arrives: check the position of the reading head |
+| Readings off by a factor of ten | scaling, see above |
+| `OTA updates are impossible` | Tasmota's partitions, see [Updating](#updating) |
+
+To see the raw bytes, add this to your YAML. The output contains your meter number.
+
+```yaml
+uart:
+  debug:
+    direction: RX
+    after:
+      timeout: 100ms
+    sequence:
+      - lambda: UARTDebug::log_hex(direction, bytes, ' ');
+```
+
+An SML telegram starts with `1B 1B 1B 1B 01 01 01 01`.
 
 ## Development
+
+| Path | Content |
+| --- | --- |
+| [`esphome/meters/`](esphome/meters/) | one ESPHome package per meter |
+| [`esphome/smartmeter.yaml`](esphome/smartmeter.yaml) | device configuration using the local files (CI) |
+| [`esphome/smartmeter_standalone.yaml`](esphome/smartmeter_standalone.yaml) | device configuration for the ESPHome dashboard |
+| [`esphome/tests/`](esphome/tests/) | filter test with made-up telegrams on ESPHome's host platform |
+| [`hardware/`](hardware/README.md) | reading head and meter interface |
+
+Build, with a `secrets.yaml` next to the configuration:
 
 ```bash
 esphome compile esphome/smartmeter.yaml
 ```
 
-The filter is tested on ESPHome's host platform (Linux):
+Test (Linux):
 
 ```bash
 python3 esphome/tests/test_spike_filter.py
 ```
 
-Repository rules: [AGENTS.md](AGENTS.md). Changes: [CHANGELOG](CHANGELOG.md). Third-party material: [NOTICE](NOTICE.md). License: [MIT](LICENSE).
+Repository rules: [AGENTS.md](AGENTS.md).
+
+## License
+
+Code and documentation: [MIT](LICENSE). Third-party material: [NOTICE](NOTICE.md).

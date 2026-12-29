@@ -1,20 +1,17 @@
 # ESPHome smart meter reader: the only file needed in the ESPHome dashboard.
 # The meter definition is fetched from the pinned tag of this repository.
 substitutions:
-  firmware_version: "00.00.07"
+  firmware_version: "00.00.08"
   # IR receiver of the bitShake SmartMeterReader AIR.
   rx_pin: GPIO5
   # Shortest time between two published values.
   report_interval: 10s
 
-# Private repository: read-only token (Contents: Read-only, this repository).
 packages:
   meter:
     url: https://github.com/Salvasohn/ESPHome-SmartMeter
     ref: ${firmware_version}
     files: [esphome/meters/iskra_am550.yaml]
-    username: !secret github_username
-    password: !secret github_token
 
 esphome:
   name: smartmeter

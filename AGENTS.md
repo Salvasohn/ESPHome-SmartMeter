@@ -14,7 +14,7 @@ These rules apply to every contribution to this repository. All source, comments
 ## Repository layout
 
 - `esphome/`: device configurations, `meters/` (one ESPHome package per meter), and, only if ESPHome provides no decoder, `components/` with `tests/` (host).
-- `hardware/`: reading head, wiring and interface notes.
+- `hardware/`: reading head and meter interface notes.
 
 ## Meters
 
@@ -30,14 +30,18 @@ These rules apply to every contribution to this repository. All source, comments
 
 Separate documentation, synthetic tests, successful build and physical hardware results. A passed build is not hardware validation and does not authorize installation. No default test touches real hardware.
 
-Never commit decryption keys, Wi-Fi or API secrets, meter serial numbers, raw captures of the owner's meter or private LAN identifiers. Test vectors use made-up keys. **Don't make this repository public without the owner's request.** Keep third-party licenses and attribution intact; MIT applies to the project's own code and documentation only.
+Never commit decryption keys, Wi-Fi or API secrets, meter serial numbers, raw captures of the owner's meter or private LAN identifiers. Test vectors use made-up keys. **This repository is public:** no private data in files, commit messages or PR texts. Keep third-party licenses and attribution intact; MIT applies to the project's own code and documentation only.
 
 ## GitHub workflow (linear, immutable releases)
 
+The default branch is `master`.
+
+**Commits are authored and committed by the owner**, `SAM <146850668+Salvasohn@users.noreply.github.com>`, unsigned. Add no `Co-Authored-By`, session or "generated with" lines to commits or PR texts.
+
 1. Read the newest PR, relevant branches/SHAs, VERSION, recent tags and affected docs before editing. If the latest PR is open, work in its head branch and update that PR. No new PR or branch unless the latest one is closed or the owner asks.
-2. For a new PR start from `main`, use a short `feature/<topic>` branch and squash own intermediate edits into one commit before opening it. For an open PR, append one cohesive commit per task. Never rewrite or force-push published or tagged history.
+2. For a new PR start from `master`, use a short `feature/<topic>` branch and squash own intermediate edits into one commit before opening it. For an open PR, append one cohesive commit per task. Never rewrite or force-push published or tagged history.
 3. Each milestone takes the next free `XX.XX.XX` VERSION, includes tests, docs and changelog, and gets an annotated immutable tag by the workflow on that commit. Verify the tag target.
 4. Verify the expected head SHA before any ref update. On API failures reread the actual state instead of retrying blindly.
-5. **Never change `main`, merge or close a PR, flash or deploy without explicit owner approval.** Prefer fast-forward integration so tagged SHAs stay intact.
+5. **Never change `master`, merge or close a PR, flash or deploy without explicit owner approval.** Prefer fast-forward integration so tagged SHAs stay intact.
 6. PR descriptions: compact summary, version, checks, risks, links to changelog. No passwords or raw logs.
 7. Test relevant parts locally. Report a pending CI check as pending. No automated deployment.

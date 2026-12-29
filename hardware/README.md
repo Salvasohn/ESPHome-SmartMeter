@@ -1,30 +1,34 @@
 # Hardware
 
-## Reader: bitShake SmartMeterReader AIR
+## Reading head: bitShake SmartMeterReader AIR
 
-Infrared reading head with ESP32-C3-MINI-1 and Tasmota preinstalled ([Amazon](https://www.amazon.de/dp/B0CCMXSPVX)).
+Infrared reading head with an ESP32-C3-MINI-1 and Tasmota preinstalled ([Amazon](https://www.amazon.de/dp/B0CCMXSPVX)).
 
 | Signal | Pin | Evidence |
 | --- | --- | --- |
-| IR receive | GPIO5 | meter line `+1,5,s,16,9600` of the running script |
-| IR transmit (not used) | GPIO4 | community guides; set to `User` in the Tasmota template |
-| Button | GPIO9 | Tasmota template (not used by this firmware) |
+| IR receive | GPIO5 | working on the owner's unit |
+| IR transmit (not used) | GPIO4 | community guides; `User` in the Tasmota template |
+| Button (not used) | GPIO9 | Tasmota template |
 
-The unit runs Tasmota 13.0.0 with the template `{"NAME":"ESP32","GPIO":[0,0,0,0,1,0,0,0,0,32,0,0,0,0,0,0,0,0,0,0,0,0],"FLAG":0,"BASE":1}` (base ESP32-C3).
+The owner's unit came with Tasmota 13.0.0 and the template `{"NAME":"ESP32","GPIO":[0,0,0,0,1,0,0,0,0,32,0,0,0,0,0,0,0,0,0,0,0,0],"FLAG":0,"BASE":1}`.
 
 ## Meter interface
 
-9600 baud, binary SML, not encrypted, sent by the meter without a request.
+9600 baud 8N1, binary SML, not encrypted, sent by the meter without a request. The Tasmota script that read it, as the reference for the ESPHome definition:
 
-## Installation from Tasmota
+```
++1,5,s,16,9600,Power
+1,77070100600100ff@#,Zählernummer,,Meter_Number,0
+1,77070100010800ff@1000,Verbrauch,kWh,Total_in,4
+1,77070100100700ff@1,Leistung,W,Power_curr,0
+1,77070100020800ff@1000,Erzeugung,kWh,Total_out,4
+```
 
-Before changing anything, save the Tasmota settings (**Configuration → Backup Configuration**) and the script, and read the whole flash over USB with `esptool read-flash` if possible: it is the way back to Tasmota.
+## Converted without USB
 
-**Over USB (recommended):** write the ESPHome factory image. It brings ESPHome's partition table, so later updates go over Wi-Fi as usual.
-
-**Over Tasmota's web update:** the unit keeps Tasmota's partitions. ESPHome then logs `OTA updates are impossible` and cannot update itself. To update:
+Installing the ESPHome image through Tasmota's web update works, but the unit keeps Tasmota's partitions. ESPHome then logs `OTA updates are impossible` and cannot update itself. From ESPHome's source, not tried here:
 
 1. Restart into Tasmota's safeboot: press **Restart in safe mode** in Home Assistant, or interrupt power 10 times in a row, each time within 60 s after it started.
 2. In the safeboot web page, upload the **OTA format** image built by ESPHome under **Firmware Upgrade**.
 
-Observed on the owner's unit: the installation from Tasmota runs and logs the warning above. The safeboot update path follows from ESPHome's source and is not yet tried.
+The owner converted the unit for good over USB instead.
