@@ -1,40 +1,63 @@
-# Iskra AM550 with the Wiener Netze customer interface.
-# The decoding is in components/iskra_am550/iskra_am550_decoder.h.
-# Source: Tasmota Smart Meter Interface, "Iskra AM550", and Wiener Netze.
-# Status: synthetic tests and build only, not verified on hardware.
+# Meter definition: everything specific to the meter is in this file.
 #
-# Needs the substitution rx_pin, the secret meter_decryption_key and the
-# component iskra_am550.
+# Taken from the owner's working Tasmota script (unencrypted binary SML):
+#   +1,5,s,16,9600,Power
+#   1,77070100600100ff@#,Zählernummer,,Meter_Number,0
+#   1,77070100010800ff@1000,Verbrauch,kWh,Total_in,4
+#   1,77070100100700ff@1,Leistung,W,Power_curr,0
+#   1,77070100020800ff@1000,Erzeugung,kWh,Total_out,4
+# It differs from Tasmota's documented "Iskra AM550", which is encrypted DLMS.
+# Status: build only, not verified on hardware.
+#
+# Needs the substitutions rx_pin and report_interval.
 uart:
   id: meter_uart
   rx_pin: ${rx_pin}
   baud_rate: 9600
   rx_buffer_size: 1024
 
-iskra_am550:
+sml:
+  id: meter
   uart_id: meter_uart
-  decryption_key: !secret meter_decryption_key
 
 text_sensor:
-  - platform: iskra_am550
-    meter_time:
-      name: "Meter time"
+  - platform: sml
+    sml_id: meter
+    name: "Meter number"
+    obis_code: "1-0:96.1.0"
+    entity_category: diagnostic
 
 sensor:
-  - platform: iskra_am550
-    energy_import:
-      name: "Energy import"
-    energy_export:
-      name: "Energy export"
-    reactive_energy_import:
-      name: "Reactive energy import"
-    reactive_energy_export:
-      name: "Reactive energy export"
-    power_import:
-      name: "Power import"
-    power_export:
-      name: "Power export"
-    reactive_power_import:
-      name: "Reactive power import"
-    reactive_power_export:
-      name: "Reactive power export"
+  # The registers arrive in Wh.
+  - platform: sml
+    sml_id: meter
+    name: "Energy import"
+    obis_code: "1-0:1.8.0"
+    unit_of_measurement: kWh
+    accuracy_decimals: 4
+    device_class: energy
+    state_class: total_increasing
+    filters:
+      - throttle: ${report_interval}
+      - multiply: 0.001
+  - platform: sml
+    sml_id: meter
+    name: "Energy export"
+    obis_code: "1-0:2.8.0"
+    unit_of_measurement: kWh
+    accuracy_decimals: 4
+    device_class: energy
+    state_class: total_increasing
+    filters:
+      - throttle: ${report_interval}
+      - multiply: 0.001
+  - platform: sml
+    sml_id: meter
+    name: "Power"
+    obis_code: "1-0:16.7.0"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    filters:
+      - throttle: ${report_interval}

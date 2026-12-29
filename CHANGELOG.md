@@ -1,5 +1,11 @@
 # Changelog
 
+## 00.00.03 — 2026-12-29
+
+- **The owner's meter sends unencrypted SML**, as its running Tasmota script shows. Replace the encrypted DLMS decoder with ESPHome's `sml` component: energy import and export, power, meter number.
+- Remove the component `iskra_am550` and its host tests; no own code is left. No decryption key is needed.
+- Build only, not verified on hardware.
+
 ## 00.00.02 — 2026-12-29
 
 - Target the owner's reader, the bitShake SmartMeterReader AIR (ESP32-C3, IR receive on GPIO5).
