@@ -30,7 +30,9 @@ text_sensor:
     entity_category: diagnostic
 
 sensor:
-  # The registers arrive in Wh.
+  # ESPHome publishes the raw SML integer and does not apply the telegram's
+  # scaler (Tasmota does). This meter counts energy in 0.1 Wh, hence 0.0001.
+  # If the meter's precision setting changes, this factor changes with it.
   - platform: sml
     sml_id: meter
     name: "Energy import"
@@ -41,7 +43,7 @@ sensor:
     state_class: total_increasing
     filters:
       - throttle: ${report_interval}
-      - multiply: 0.001
+      - multiply: 0.0001
   - platform: sml
     sml_id: meter
     name: "Energy export"
@@ -52,7 +54,7 @@ sensor:
     state_class: total_increasing
     filters:
       - throttle: ${report_interval}
-      - multiply: 0.001
+      - multiply: 0.0001
   - platform: sml
     sml_id: meter
     name: "Power"
