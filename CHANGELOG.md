@@ -1,5 +1,12 @@
 # Changelog
 
+## 00.00.08 — 2026-12-29
+
+- Rewrite the documentation. No change to the firmware.
+- The default branch is `master`; the workflows follow it.
+- The repository is public: the standalone configuration needs no GitHub token.
+- At the owner's request, commits 00.00.01 to 00.00.07 were rewritten to the owner's name and their tags moved. The contents are unchanged.
+
 ## 00.00.07 — 2026-12-29
 
 - Add the diagnostic sensor "Invalid values" and a detailed log warning for every dropped value or damaged telegram. Tested on the host platform.

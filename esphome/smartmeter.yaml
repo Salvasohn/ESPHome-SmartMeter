@@ -1,6 +1,6 @@
 # ESPHome smart meter reader. Select the meter under `packages`.
 substitutions:
-  firmware_version: "00.00.07"
+  firmware_version: "00.00.08"
   # IR receiver of the bitShake SmartMeterReader AIR.
   rx_pin: GPIO5
   # Shortest time between two published values.
