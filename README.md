@@ -20,7 +20,19 @@ Values are published at most every 10 s.
 | Reading head | [bitShake SmartMeterReader AIR](https://www.amazon.de/dp/B0CCMXSPVX) (ESP32-C3, IR receive on GPIO5) |
 | Meter | **Itron 3.HZ** (type 3.HZ-BC-D4-A1-12, bidirectional), unencrypted binary **SML**, 9600 baud |
 
-One meter is implemented. It is **not** for the Iskra AM550, which the Tasmota documentation lists as an encrypted DLMS meter. Status: the readings are confirmed on one unit; the spike filter and error counter are tested on the host only.
+The readings are confirmed on one unit; the spike filter and error counter are tested on the host only. The Itron file is **not** for the Iskra AM550, which the Tasmota documentation lists as an encrypted DLMS meter.
+
+## Other SML meters (untested)
+
+[`esphome/meters/`](esphome/meters/) holds 48 more definitions, generated from the SML scripts in the [Tasmota documentation](https://tasmota.github.io/docs/Smart-Meter-Interface/). **None has been tried on a meter.** To use one, comment out the Itron line in your device YAML and enable the line of your meter; all are listed there.
+
+They differ from the Itron file:
+
+- no spike filter and no error counter;
+- entity names are derived from the OBIS codes;
+- the scaler of the telegram is applied, as Tasmota does, so compare the first readings with the meter's display.
+
+Not covered: the meters and devices that the documentation reads by other means (ASCII OBIS, Modbus, M-Bus, encrypted DLMS, CAN, VBus, eBus, raw).
 
 ## Installation
 
@@ -86,11 +98,11 @@ Implausible values are dropped before they reach Home Assistant:
 
 After a start the energy sensors wait for three matching telegrams. A wrong value inside the plausible range cannot be recognised, and one that stays for `confirm_count` telegrams is taken over.
 
-## Another SML meter
+## Adding an SML meter
 
-Everything specific to the meter is in [`esphome/meters/itron_3hz.yaml`](esphome/meters/itron_3hz.yaml): baud rate, OBIS codes, scaling and filter. Copy it, adapt it and select your file in the device configuration.
+For a meter you can test, everything specific is in one file. The reference is [`esphome/meters/itron_3hz.yaml`](esphome/meters/itron_3hz.yaml): baud rate, OBIS codes, scaling and filter. Copy it, adapt it and select your file in the device configuration.
 
-**Check the scaling.** ESPHome's `sml` publishes the raw integer and ignores the scaler in the telegram, while Tasmota applies it. The factor `0.0001` fits a meter that counts in 0.1 Wh. If readings are off by a power of ten, this factor is the cause; a meter whose precision setting changes also changes it.
+**Check the scaling.** ESPHome's `sml` sensor publishes the raw integer and ignores the scaler in the telegram, while Tasmota applies it. The factor `0.0001` fits a meter that counts in 0.1 Wh. If readings are off by a power of ten, this factor is the cause; a meter whose precision setting changes also changes it.
 
 ## Troubleshooting
 
@@ -122,7 +134,7 @@ An SML telegram starts with `1B 1B 1B 1B 01 01 01 01`.
 | [`esphome/meters/`](esphome/meters/) | one ESPHome package per meter |
 | [`esphome/smartmeter.yaml`](esphome/smartmeter.yaml) | device configuration using the local files (CI) |
 | [`esphome/smartmeter_standalone.yaml`](esphome/smartmeter_standalone.yaml) | device configuration for the ESPHome dashboard |
-| [`esphome/tests/`](esphome/tests/) | filter test with made-up telegrams on ESPHome's host platform |
+| [`esphome/tests/`](esphome/tests/) | tests with made-up telegrams on ESPHome's host platform |
 | [`hardware/`](hardware/README.md) | reading head and meter interface |
 
 Build, with a `secrets.yaml` next to the configuration:
@@ -135,6 +147,7 @@ Test (Linux):
 
 ```bash
 python3 esphome/tests/test_spike_filter.py
+python3 esphome/tests/test_sml_meters.py   # all untested meters, about 10 minutes
 ```
 
 Repository rules: [AGENTS.md](AGENTS.md).

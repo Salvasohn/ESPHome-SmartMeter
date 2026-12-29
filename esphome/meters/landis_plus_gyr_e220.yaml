@@ -1,0 +1,73 @@
+# Landis + Gyr E220. Untested: not verified on any meter.
+#
+# Generated from the SML script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Landis + Gyr E220 (SML)")
+#   1,77070100600100ff@#,Server-ID,,Meter_Number,0
+#   1,77070100010800ff@1000,Verbrauch,kWh,Total_in,4
+#   1,77070100100700ff@1,Leistung-akt.,W,Power_curr,0
+#
+# Needs the substitutions rx_pin and report_interval. No spike filter.
+# The lambda applies the scaler of the telegram, which ESPHome's sml sensor
+# does not, and then divides like the Tasmota script.
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  baud_rate: 9600
+  rx_buffer_size: 2048
+
+sml:
+  id: meter
+  uart_id: meter_uart
+  on_data:
+    - lambda: |-
+        using namespace esphome::sml;
+        if (!valid || bytes.size() < 16)
+          return;
+        // Without the start and end sequences.
+        SmlFile file(BytesView(bytes).subview(8, bytes.size() - 16));
+        for (const auto &o : file.get_obis_info()) {
+          const std::string code = o.code_repr();
+          float value = 0;
+          if (o.value_type == SML_INT)
+            value = bytes_to_int(o.value);
+          else if (o.value_type == SML_UINT)
+            value = bytes_to_uint(o.value);
+          value *= powf(10.0f, static_cast<int8_t>(o.scaler));
+          if (code == "1-0:96.1.0") {
+            id(meter_number).publish_state(format_hex(o.value.begin(), o.value.size()));
+            continue;
+          }
+          if (code == "1-0:1.8.0")
+            id(energy_import).publish_state(value / 1000.0);
+          if (code == "1-0:16.7.0")
+            id(power).publish_state(value);
+        }
+
+sensor:
+  - platform: template
+    id: energy_import
+    name: "Energy import"
+    unit_of_measurement: "kWh"
+    accuracy_decimals: 4
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power
+    name: "Power"
+    unit_of_measurement: "W"
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+
+text_sensor:
+  - platform: template
+    id: meter_number
+    name: "Meter number"
+    entity_category: diagnostic
