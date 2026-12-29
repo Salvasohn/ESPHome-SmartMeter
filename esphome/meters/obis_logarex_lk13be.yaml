@@ -1,0 +1,159 @@
+# Logarex LK13BE. Untested: not verified on any meter.
+#
+# ASCII OBIS (IEC 62056-21 readout). ESPHome has no decoder for it, so the
+# lambda below reads the lines; it stays in this file so that the package works
+# as a remote package. The checksum of the readout is not verified.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Logarex LK13BE (OBIS)")
+#   +1,3,o,0,9600,LK13BE,13,30,2F3F210D0A,063035310D0A
+#   1,1-0:1.8.0*255(@1,Gesamtverbrauch,kWh,total,4
+#   1,1-0:1.8.0*96(@1,Verbrauch 1 Tag,kWh,total_1d,4
+#   1,1-0:1.8.0*97(@1,Verbrauch 7 Tage,kWh,total_7d,4
+#   1,1-0:1.8.0*98(@1,Verbrauch 30 Tage,kWh,total_30d,4
+#   1,1-0:1.8.0*99(@1,Verbrauch 365 Tage,kWh,total_365d,4
+#   1,1-0:16.7.0*255(@1,Verbrauch aktuell,W,power,20
+#
+# Needs the substitutions rx_pin and report_interval. The meter is asked for its data: the IR transmitter is on tx_pin.
+
+substitutions:
+  tx_pin: GPIO4
+  poll_interval_ms: "60000"
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  rx_buffer_size: 4096
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static std::string line;
+          const uint32_t now = millis();
+          static bool waiting = false;
+          static uint32_t ack_at = 0;
+          static uint32_t requested_at = 0;
+          static bool started = false;
+          if (!started || now - requested_at >= ${poll_interval_ms}) {
+            started = true;
+            requested_at = now;
+            static const uint8_t REQUEST[] = {0xAF, 0x3F, 0x21, 0x8D, 0x0A};
+            id(meter_uart).write_array(REQUEST, sizeof(REQUEST));
+            waiting = true;
+          }
+          if (ack_at != 0 && static_cast<int32_t>(now - ack_at) >= 0) {
+            ack_at = 0;
+            static const uint8_t ACK[] = {0x06, 0x30, 0x35, 0xB1, 0x8D, 0x0A};
+            id(meter_uart).write_array(ACK, sizeof(ACK));
+          }
+          uint8_t byte;
+          while (id(meter_uart).available() > 0 && id(meter_uart).read_byte(&byte)) {
+            // Drop the parity bit of 7E1.
+            const char c = byte & 0x7F;
+            if (c != '\n') {
+              if (c >= 0x20 && line.size() < 256)
+                line += c;
+              continue;
+            }
+            // The identification answers the request; "/?" is our own echo.
+            if (waiting && line.size() > 1 && line[0] == '/' && line[1] != '?') {
+              waiting = false;
+              ack_at = now + 300;
+            }
+            const auto open = line.find('(');
+            if (open == std::string::npos) {
+              line.clear();
+              continue;
+            }
+            const std::string code = line.substr(0, open);
+            const auto close = line.find(')', open);
+            const std::string text = line.substr(open + 1, close == std::string::npos ? close : close - open - 1);
+            char *end = nullptr;
+            const float number = strtof(text.c_str(), &end);
+            const bool numeric = end != text.c_str();
+            // "1.8.0" also fits "1-0:1.8.0" and, without "*" in it, "1.8.0*255".
+            auto matches = [&](const std::string &pattern) {
+              const std::string c = pattern.find('*') == std::string::npos ? code.substr(0, code.find('*')) : code;
+              auto ends = [&](const std::string &tail) {
+                return c.size() >= tail.size() && c.compare(c.size() - tail.size(), tail.size(), tail) == 0;
+              };
+              return c == pattern || ends(":" + pattern) || (pattern[0] == '.' && ends(pattern));
+            };
+            if (numeric && matches("1-0:1.8.0*255"))
+              id(energy_import).publish_state(number);
+            if (numeric && matches("1-0:1.8.0*96"))
+              id(energy_import_last_day).publish_state(number);
+            if (numeric && matches("1-0:1.8.0*97"))
+              id(energy_import_last_7_days).publish_state(number);
+            if (numeric && matches("1-0:1.8.0*98"))
+              id(energy_import_last_30_days).publish_state(number);
+            if (numeric && matches("1-0:1.8.0*99"))
+              id(energy_import_last_365_days).publish_state(number);
+            if (numeric && matches("1-0:16.7.0*255"))
+              id(power).publish_state(number);
+            line.clear();
+          }
+
+sensor:
+  - platform: template
+    id: energy_import
+    name: "Energy import"
+    accuracy_decimals: 4
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import_last_day
+    name: "Energy import last day"
+    accuracy_decimals: 4
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import_last_7_days
+    name: "Energy import last 7 days"
+    accuracy_decimals: 4
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import_last_30_days
+    name: "Energy import last 30 days"
+    accuracy_decimals: 4
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import_last_365_days
+    name: "Energy import last 365 days"
+    accuracy_decimals: 4
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power
+    name: "Power"
+    accuracy_decimals: 4
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}

@@ -108,7 +108,7 @@ def run(path, tmp):
 
 def main():
     paths = [Path(a).resolve() for a in sys.argv[1:]] or sorted(
-        p for p in (ESPHOME / "meters").glob("*.yaml") if p.name != "itron_3hz.yaml" and not p.name.startswith("modbus_")
+        p for p in (ESPHOME / "meters").glob("*.yaml") if p.name != "itron_3hz.yaml" and not p.name.startswith(("modbus_", "obis_"))
     )
     failed = 0
     # One build directory, so only the generated code is rebuilt for each meter.
