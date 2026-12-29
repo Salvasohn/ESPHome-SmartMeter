@@ -1,5 +1,10 @@
 # Changelog
 
+## 00.00.11 — 2026-12-29
+
+- Add 48 untested definitions for SML meters from the Tasmota documentation, listed as comments in the device configurations. Built and run on ESPHome's host platform with made-up telegrams; none tried on a meter.
+- No change for the Itron 3.HZ.
+
 ## 00.00.10 — 2026-12-29
 
 - Add the sponsor button and a note in the README. No code changes.

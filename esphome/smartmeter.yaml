@@ -1,6 +1,6 @@
 # ESPHome smart meter reader. Select the meter under `packages`.
 substitutions:
-  firmware_version: "00.00.10"
+  firmware_version: "00.00.11"
   # IR receiver of the bitShake SmartMeterReader AIR.
   rx_pin: GPIO5
   # Shortest time between two published values.
@@ -8,6 +8,55 @@ substitutions:
 
 packages:
   meter: !include meters/itron_3hz.yaml
+  # Other meters: replace the line above with one of these. All are untested.
+  # meter: !include meters/apator_apoxplus.yaml  # Untested: Apator APOX+
+  # meter: !include meters/apator_lepus_3_060.yaml  # Untested: Apator Lepus 3.060
+  # meter: !include meters/apator_norax_1dplus.yaml  # Untested: Apator Norax 1D+
+  # meter: !include meters/apator_norax_3d.yaml  # Untested: Apator Norax 3D
+  # meter: !include meters/apator_norax_3dplus.yaml  # Untested: Apator Norax 3D+
+  # meter: !include meters/apator_picus_ehz_060_d_j.yaml  # Untested: Apator Picus eHZ.060.D/J
+  # meter: !include meters/combo_meter_water_gas_sml.yaml  # Untested: COMBO Meter (Water, Gas, SML)
+  # meter: !include meters/digimeto_gs303.yaml  # Untested: Digimeto GS303
+  # meter: !include meters/dzg_dws7410_2v_g2_and_dzg_dvs7420_2.yaml  # Untested: DZG DWS7410.2V.G2 and DZG DVS7420.2
+  # meter: !include meters/dzg_dws7412_1_g2.yaml  # Untested: DZG DWS7412.1.G2
+  # meter: !include meters/dzg_dws76.yaml  # Untested: DZG DWS76
+  # meter: !include meters/dzg_dwsb12_2.yaml  # Untested: DZG DWSB12.2
+  # meter: !include meters/dzg_dwze12_2_g2_dvze.yaml  # Untested: DZG DWZE12.2.G2 (DVZE)
+  # meter: !include meters/easymeter_m60_v14_02.yaml  # Untested: EasyMeter M60 V14.02
+  # meter: !include meters/easymeter_q1a.yaml  # Untested: EasyMeter Q1A
+  # meter: !include meters/easymeter_q3a_apator_apoxplus.yaml  # Untested: EasyMeter Q3A / Apator APOX+
+  # meter: !include meters/easymeter_q3b.yaml  # Untested: EasyMeter Q3B
+  # meter: !include meters/ebz_dd3.yaml  # Untested: eBZ DD3
+  # meter: !include meters/ebz_md3.yaml  # Untested: eBZ MD3
+  # meter: !include meters/efr_sgm_c2_c4_d4.yaml  # Untested: EFR SGM-C2/C4/D4
+  # meter: !include meters/efr_sgm_d4a920n.yaml  # Untested: EFR SGM-D4A920N
+  # meter: !include meters/efr_sgm_dd_4a92t.yaml  # Untested: EFR SGM-DD-4A92T
+  # meter: !include meters/ehzb.yaml  # Untested: eHZB
+  # meter: !include meters/elster_honeywell_as2020.yaml  # Untested: Elster / Honeywell AS2020
+  # meter: !include meters/emh_ebzd.yaml  # Untested: EMH eBZD
+  # meter: !include meters/emh_ed300l.yaml  # Untested: EMH ED300L
+  # meter: !include meters/emh_ed300s.yaml  # Untested: EMH ED300S
+  # meter: !include meters/emh_ehz_generation_k.yaml  # Untested: EMH eHZ Generation K
+  # meter: !include meters/emh_ehzm.yaml  # Untested: EMH eHZM
+  # meter: !include meters/emh_mme4_0.yaml  # Untested: EMH mMe4.0
+  # meter: !include meters/hager_ehz363.yaml  # Untested: Hager EHZ363
+  # meter: !include meters/holley_dtz541.yaml  # Untested: Holley DTZ541
+  # meter: !include meters/holley_dtz541_zdba.yaml  # Untested: Holley DTZ541-ZDBA
+  # meter: !include meters/holley_ehz541_be.yaml  # Untested: Holley EHZ541-BE
+  # meter: !include meters/iskra_ehz_ms2020_mt691_d4a52_kdy_h03_grid.yaml  # Untested: Iskra eHZ-MS2020 MT691-D4A52-KDy-H03 GRID
+  # meter: !include meters/iskra_ehz_mt681_d4a51_k0p.yaml  # Untested: Iskra eHZ-MT681-D4A51-K0p
+  # meter: !include meters/iskra_ehz_mt681_d4a52_k0p.yaml  # Untested: Iskra eHZ-MT681-D4A52-K0p
+  # meter: !include meters/iskra_mt_175.yaml  # Untested: Iskra MT 175
+  # meter: !include meters/iskra_mt_631.yaml  # Untested: Iskra MT 631
+  # meter: !include meters/iskra_mt_681.yaml  # Untested: Iskra MT 681
+  # meter: !include meters/itron_sml_v1_04.yaml  # Untested: Itron
+  # meter: !include meters/kaifa_mb310h4bde.yaml  # Untested: KAIFA MB310H4BDE
+  # meter: !include meters/landis_plus_gyr_e220.yaml  # Untested: Landis + Gyr E220
+  # meter: !include meters/landis_plus_gyr_e320.yaml  # Untested: Landis + Gyr E320
+  # meter: !include meters/logarex_lk13be_e_g_lk13be6067x9.yaml  # Untested: Logarex LK13BE (e.g. LK13BE6067x9)
+  # meter: !include meters/logarex_lk13be_lk13be904639.yaml  # Untested: Logarex LK13BE (LK13BE904639)
+  # meter: !include meters/zpa_gh302.yaml  # Untested: ZPA GH302
+  # meter: !include meters/zpa_gh305.yaml  # Untested: ZPA GH305
 
 esphome:
   name: smartmeter

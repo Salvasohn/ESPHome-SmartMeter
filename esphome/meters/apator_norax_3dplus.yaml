@@ -1,0 +1,205 @@
+# Apator Norax 3D+. Untested: not verified on any meter.
+#
+# Generated from the SML script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Apator Norax 3D+ (SML)")
+#   1,77070100010800ff@1000,Total consumption,kWh,Total_in,4
+#   1,77070100020800ff@1000,Total Feed,kWh,Total_out,4
+#   1,77070100100700ff@1,Current consumption,W,Power_curr,0
+#   1,77070100200700ff@1,Voltage L1,V,Volt_p1,1
+#   1,77070100340700ff@1,Voltage L2,V,Volt_p2,1
+#   1,77070100480700ff@1,Voltage L3,V,Volt_p3,1
+#   1,770701001f0700ff@1,Amperage L1,A,Amperage_p1,1
+#   1,77070100330700ff@1,Amperage L2,A,Amperage_p2,1
+#   1,77070100470700ff@1,Amperage L3,A,Amperage_p3,1
+#   1,77070100240700ff@1,Current consumption L1,W,Power_curr_p1,0
+#   1,77070100380700ff@1,Current consumption L2,W,Power_curr_p2,0
+#   1,770701004c0700ff@1,Current consumption L3,W,Power_curr_p3,0
+#   1,770701000e0700ff@1,Frequency,Hz,frequency,0
+#
+# Needs the substitutions rx_pin and report_interval. No spike filter.
+# The lambda applies the scaler of the telegram, which ESPHome's sml sensor
+# does not, and then divides like the Tasmota script.
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  baud_rate: 9600
+  rx_buffer_size: 2048
+
+sml:
+  id: meter
+  uart_id: meter_uart
+  on_data:
+    - lambda: |-
+        using namespace esphome::sml;
+        if (!valid || bytes.size() < 16)
+          return;
+        // Without the start and end sequences.
+        SmlFile file(BytesView(bytes).subview(8, bytes.size() - 16));
+        for (const auto &o : file.get_obis_info()) {
+          const std::string code = o.code_repr();
+          float value = 0;
+          if (o.value_type == SML_INT)
+            value = bytes_to_int(o.value);
+          else if (o.value_type == SML_UINT)
+            value = bytes_to_uint(o.value);
+          value *= powf(10.0f, static_cast<int8_t>(o.scaler));
+          if (code == "1-0:1.8.0")
+            id(energy_import).publish_state(value / 1000.0);
+          if (code == "1-0:2.8.0")
+            id(energy_export).publish_state(value / 1000.0);
+          if (code == "1-0:16.7.0")
+            id(power).publish_state(value);
+          if (code == "1-0:32.7.0")
+            id(voltage_l1).publish_state(value);
+          if (code == "1-0:52.7.0")
+            id(voltage_l2).publish_state(value);
+          if (code == "1-0:72.7.0")
+            id(voltage_l3).publish_state(value);
+          if (code == "1-0:31.7.0")
+            id(current_l1).publish_state(value);
+          if (code == "1-0:51.7.0")
+            id(current_l2).publish_state(value);
+          if (code == "1-0:71.7.0")
+            id(current_l3).publish_state(value);
+          if (code == "1-0:36.7.0")
+            id(power_l1).publish_state(value);
+          if (code == "1-0:56.7.0")
+            id(power_l2).publish_state(value);
+          if (code == "1-0:76.7.0")
+            id(power_l3).publish_state(value);
+          if (code == "1-0:14.7.0")
+            id(frequency).publish_state(value);
+        }
+
+sensor:
+  - platform: template
+    id: energy_import
+    name: "Energy import"
+    unit_of_measurement: "kWh"
+    accuracy_decimals: 4
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_export
+    name: "Energy export"
+    unit_of_measurement: "kWh"
+    accuracy_decimals: 4
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power
+    name: "Power"
+    unit_of_measurement: "W"
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: voltage_l1
+    name: "Voltage L1"
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: voltage_l2
+    name: "Voltage L2"
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: voltage_l3
+    name: "Voltage L3"
+    unit_of_measurement: "V"
+    accuracy_decimals: 1
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: current_l1
+    name: "Current L1"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    device_class: current
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: current_l2
+    name: "Current L2"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    device_class: current
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: current_l3
+    name: "Current L3"
+    unit_of_measurement: "A"
+    accuracy_decimals: 1
+    device_class: current
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power_l1
+    name: "Power L1"
+    unit_of_measurement: "W"
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power_l2
+    name: "Power L2"
+    unit_of_measurement: "W"
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power_l3
+    name: "Power L3"
+    unit_of_measurement: "W"
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: frequency
+    name: "Frequency"
+    unit_of_measurement: "Hz"
+    accuracy_decimals: 0
+    device_class: frequency
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
