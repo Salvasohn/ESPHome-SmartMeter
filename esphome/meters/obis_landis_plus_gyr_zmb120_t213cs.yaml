@@ -1,0 +1,182 @@
+# Landis + Gyr ZMB120 T213CS. Untested: not verified on any meter.
+#
+# ASCII OBIS (IEC 62056-21 readout). ESPHome has no decoder for it, so the
+# lambda below reads the lines; it stays in this file so that the package works
+# as a remote package. The checksum of the readout is not verified.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Landis + Gyr ZMB120 T213CS (OBIS)")
+#   +1,3,o,0,300,STROM,1,10,2F3F210D0A,063030300D0A
+#   1,0(@1,Zählernummer,,Meter_number,0
+#   1,8.0(@1,Total T1 & T2,kWh,Total,2
+#   1,8.1(@1,T1 aktuell,kWh,Total_T1,2
+#   1,8.2(@1,T2 aktuell,kWh,Total_T2,2
+#   1,8.1.1(@1,T1 letzte Saison,kWh,Total_T1-1,2
+#   1,8.2.1(@1,T2 letzte Saison,kWh,Total_T2-1,2
+#   1,8.1.2(@1,T1 vorletzte Saison,kWh,Total_T1-2,2
+#   1,8.2.2(@1,T2 vorletzte Saison,kWh,Total_T2-2,2
+#
+# Needs the substitutions rx_pin and report_interval. The meter is asked for its data: the IR transmitter is on tx_pin.
+
+substitutions:
+  tx_pin: GPIO4
+  poll_interval_ms: "60000"
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 300
+  rx_buffer_size: 4096
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static std::string line;
+          const uint32_t now = millis();
+          static bool waiting = false;
+          static uint32_t ack_at = 0;
+          static uint32_t requested_at = 0;
+          static bool started = false;
+          if (!started || now - requested_at >= ${poll_interval_ms}) {
+            started = true;
+            requested_at = now;
+            static const uint8_t REQUEST[] = {0xAF, 0x3F, 0x21, 0x8D, 0x0A};
+            id(meter_uart).write_array(REQUEST, sizeof(REQUEST));
+            waiting = true;
+          }
+          if (ack_at != 0 && static_cast<int32_t>(now - ack_at) >= 0) {
+            ack_at = 0;
+            static const uint8_t ACK[] = {0x06, 0x30, 0x30, 0x30, 0x8D, 0x0A};
+            id(meter_uart).write_array(ACK, sizeof(ACK));
+          }
+          uint8_t byte;
+          while (id(meter_uart).available() > 0 && id(meter_uart).read_byte(&byte)) {
+            // Drop the parity bit of 7E1.
+            const char c = byte & 0x7F;
+            if (c != '\n') {
+              if (c >= 0x20 && line.size() < 256)
+                line += c;
+              continue;
+            }
+            // The identification answers the request; "/?" is our own echo.
+            if (waiting && line.size() > 1 && line[0] == '/' && line[1] != '?') {
+              waiting = false;
+              ack_at = now + 300;
+            }
+            const auto open = line.find('(');
+            if (open == std::string::npos) {
+              line.clear();
+              continue;
+            }
+            const std::string code = line.substr(0, open);
+            const auto close = line.find(')', open);
+            const std::string text = line.substr(open + 1, close == std::string::npos ? close : close - open - 1);
+            char *end = nullptr;
+            const float number = strtof(text.c_str(), &end);
+            const bool numeric = end != text.c_str();
+            // "1.8.0" also fits "1-0:1.8.0" and, without "*" in it, "1.8.0*255".
+            auto matches = [&](const std::string &pattern) {
+              const std::string c = pattern.find('*') == std::string::npos ? code.substr(0, code.find('*')) : code;
+              auto ends = [&](const std::string &tail) {
+                return c.size() >= tail.size() && c.compare(c.size() - tail.size(), tail.size(), tail) == 0;
+              };
+              return c == pattern || ends(":" + pattern) || (pattern[0] == '.' && ends(pattern));
+            };
+            if (numeric && matches("0"))
+              id(meter_number).publish_state(number);
+            if (numeric && matches("8.0"))
+              id(energy_total).publish_state(number);
+            if (numeric && matches("8.1"))
+              id(energy_tariff_1).publish_state(number);
+            if (numeric && matches("8.2"))
+              id(energy_tariff_2).publish_state(number);
+            if (numeric && matches("8.1.1"))
+              id(energy_tariff_1_last_period).publish_state(number);
+            if (numeric && matches("8.2.1"))
+              id(energy_tariff_2_last_period).publish_state(number);
+            if (numeric && matches("8.1.2"))
+              id(energy_tariff_1_period_before_last).publish_state(number);
+            if (numeric && matches("8.2.2"))
+              id(energy_tariff_2_period_before_last).publish_state(number);
+            line.clear();
+          }
+
+sensor:
+  - platform: template
+    id: meter_number
+    name: "Meter number"
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_total
+    name: "Energy total"
+    accuracy_decimals: 2
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_tariff_1
+    name: "Energy tariff 1"
+    accuracy_decimals: 2
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_tariff_2
+    name: "Energy tariff 2"
+    accuracy_decimals: 2
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_tariff_1_last_period
+    name: "Energy tariff 1 last period"
+    accuracy_decimals: 2
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_tariff_2_last_period
+    name: "Energy tariff 2 last period"
+    accuracy_decimals: 2
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_tariff_1_period_before_last
+    name: "Energy tariff 1 period before last"
+    accuracy_decimals: 2
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_tariff_2_period_before_last
+    name: "Energy tariff 2 period before last"
+    accuracy_decimals: 2
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}

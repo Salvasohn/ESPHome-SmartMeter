@@ -1,0 +1,361 @@
+# Sanxing SX6x1 (SxxU1x). Untested: not verified on any meter.
+#
+# ASCII OBIS (IEC 62056-21 readout). ESPHome has no decoder for it, so the
+# lambda below reads the lines; it stays in this file so that the package works
+# as a remote package. The checksum of the readout is not verified.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Sanxing SX6x1 (SxxU1x) (Ascii OBIS)")
+#   +1,3,o,16,115200,Name,1
+#   1,1-0:32.7.0(@1,L1 Voltage,V,volts_l1,1
+#   1,1-0:52.7.0(@1,L2 Voltage,V,volts_l2,1
+#   1,1-0:72.7.0(@1,L3 Voltage,V,volts_l3,1
+#   1,1-0:14.7.0(@1,Frequency,Hz,freq,2
+#   1,0-0:96.14.0(@1,Current tariff,,tariff,0
+#   1,1-0:1.8.0(@1,Energy import,kWh,enrg_imp,3
+#   1,1-0:2.8.0(@1,Energy export,kWh,enrg_exp,3
+#   1,1-0:1.8.1(@1,Energy import T1,kWh,enrg_imp_t1,3
+#   1,1-0:1.8.2(@1,Energy import T2,kWh,enrg_imp_t2,3
+#   1,1-0:2.8.1(@1,Energy export T1,kWh,enrg_exp_t1,3
+#   1,1-0:2.8.2(@1,Energy export T2,kWh,enrg_exp_t2,3
+#   1,1-0:1.7.0(@1,Power import,kW,pwr_imp,3
+#   1,1-0:2.7.0(@1,Power export,kW,pwr_exp,3
+#   1,1-0:13.7.0(@1,Power factor,,factor,3
+#   1,1-0:3.8.0(@1,Reactive nrg import,kvarh,nrg_reac_imp,3
+#   1,1-0:4.8.0(@1,Reactive nrg export,kvarh,nrg_reac_exp,3
+#   1,1-0:5.8.0(@1,Reactive energy QI,kvarh,nrg_reac_q1,3
+#   1,1-0:6.8.0(@1,Reactive energy QII,kvarh,nrg_reac_q2,3
+#   1,1-0:7.8.0(@1,Reactive energy QIII,kvarh,nrg_reac_q3,3
+#   1,1-0:8.8.0(@1,Reactive energy QIV,kvarh,nrg_reac_q4,3
+#   1,1-0:5.7.0(@1,Reactive power QI,kvar,pwr_reac_q1,3
+#   1,1-0:6.7.0(@1,Reactive power QII,kvar,pwr_reac_q2,3
+#   1,1-0:7.7.0(@1,Reactive power QIII,kvar,pwr_reac_q3,3
+#   1,1-0:8.7.0(@1,Reactive power QIV,kvar,pwr_reac_q4,3
+# Probably a P1 port: it may need an inverted rx_pin and its request line high.
+#
+# Needs the substitutions rx_pin and report_interval.
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  baud_rate: 115200
+  rx_buffer_size: 4096
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static std::string line;
+          uint8_t byte;
+          while (id(meter_uart).available() > 0 && id(meter_uart).read_byte(&byte)) {
+            // Drop the parity bit of 7E1.
+            const char c = byte & 0x7F;
+            if (c != '\n') {
+              if (c >= 0x20 && line.size() < 256)
+                line += c;
+              continue;
+            }
+            const auto open = line.find('(');
+            if (open == std::string::npos) {
+              line.clear();
+              continue;
+            }
+            const std::string code = line.substr(0, open);
+            const auto close = line.find(')', open);
+            const std::string text = line.substr(open + 1, close == std::string::npos ? close : close - open - 1);
+            char *end = nullptr;
+            const float number = strtof(text.c_str(), &end);
+            const bool numeric = end != text.c_str();
+            // "1.8.0" also fits "1-0:1.8.0" and, without "*" in it, "1.8.0*255".
+            auto matches = [&](const std::string &pattern) {
+              const std::string c = pattern.find('*') == std::string::npos ? code.substr(0, code.find('*')) : code;
+              auto ends = [&](const std::string &tail) {
+                return c.size() >= tail.size() && c.compare(c.size() - tail.size(), tail.size(), tail) == 0;
+              };
+              return c == pattern || ends(":" + pattern) || (pattern[0] == '.' && ends(pattern));
+            };
+            if (numeric && matches("1-0:32.7.0"))
+              id(voltage_l1).publish_state(number);
+            if (numeric && matches("1-0:52.7.0"))
+              id(voltage_l2).publish_state(number);
+            if (numeric && matches("1-0:72.7.0"))
+              id(voltage_l3).publish_state(number);
+            if (numeric && matches("1-0:14.7.0"))
+              id(frequency).publish_state(number);
+            if (numeric && matches("0-0:96.14.0"))
+              id(current_tariff).publish_state(number);
+            if (numeric && matches("1-0:1.8.0"))
+              id(energy_import).publish_state(number);
+            if (numeric && matches("1-0:2.8.0"))
+              id(energy_export).publish_state(number);
+            if (numeric && matches("1-0:1.8.1"))
+              id(energy_import_tariff_1).publish_state(number);
+            if (numeric && matches("1-0:1.8.2"))
+              id(energy_import_tariff_2).publish_state(number);
+            if (numeric && matches("1-0:2.8.1"))
+              id(energy_export_tariff_1).publish_state(number);
+            if (numeric && matches("1-0:2.8.2"))
+              id(energy_export_tariff_2).publish_state(number);
+            if (numeric && matches("1-0:1.7.0"))
+              id(power_import).publish_state(number);
+            if (numeric && matches("1-0:2.7.0"))
+              id(power_export).publish_state(number);
+            if (numeric && matches("1-0:13.7.0"))
+              id(power_factor).publish_state(number);
+            if (numeric && matches("1-0:3.8.0"))
+              id(reactive_energy_import).publish_state(number);
+            if (numeric && matches("1-0:4.8.0"))
+              id(reactive_energy_export).publish_state(number);
+            if (numeric && matches("1-0:5.8.0"))
+              id(reactive_energy_qi).publish_state(number);
+            if (numeric && matches("1-0:6.8.0"))
+              id(reactive_energy_qii).publish_state(number);
+            if (numeric && matches("1-0:7.8.0"))
+              id(reactive_energy_qiii).publish_state(number);
+            if (numeric && matches("1-0:8.8.0"))
+              id(reactive_energy_qiv).publish_state(number);
+            if (numeric && matches("1-0:5.7.0"))
+              id(reactive_power_qi).publish_state(number);
+            if (numeric && matches("1-0:6.7.0"))
+              id(reactive_power_qii).publish_state(number);
+            if (numeric && matches("1-0:7.7.0"))
+              id(reactive_power_qiii).publish_state(number);
+            if (numeric && matches("1-0:8.7.0"))
+              id(reactive_power_qiv).publish_state(number);
+            line.clear();
+          }
+
+sensor:
+  - platform: template
+    id: voltage_l1
+    name: "Voltage L1"
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: voltage_l2
+    name: "Voltage L2"
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: voltage_l3
+    name: "Voltage L3"
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: frequency
+    name: "Frequency"
+    accuracy_decimals: 2
+    unit_of_measurement: "Hz"
+    device_class: frequency
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: current_tariff
+    name: "Current tariff"
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import
+    name: "Energy import"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_export
+    name: "Energy export"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import_tariff_1
+    name: "Energy import tariff 1"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import_tariff_2
+    name: "Energy import tariff 2"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_export_tariff_1
+    name: "Energy export tariff 1"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_export_tariff_2
+    name: "Energy export tariff 2"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power_import
+    name: "Power import"
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power_export
+    name: "Power export"
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: power_factor
+    name: "Power factor"
+    accuracy_decimals: 3
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_import
+    name: "Reactive energy import"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_export
+    name: "Reactive energy export"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_qi
+    name: "Reactive energy QI"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_qii
+    name: "Reactive energy QII"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_qiii
+    name: "Reactive energy QIII"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_qiv
+    name: "Reactive energy QIV"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_power_qi
+    name: "Reactive power QI"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvar"
+    device_class: reactive_power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_power_qii
+    name: "Reactive power QII"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvar"
+    device_class: reactive_power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_power_qiii
+    name: "Reactive power QIII"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvar"
+    device_class: reactive_power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_power_qiv
+    name: "Reactive power QIV"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvar"
+    device_class: reactive_power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}

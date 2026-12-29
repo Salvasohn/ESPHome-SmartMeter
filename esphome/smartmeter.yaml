@@ -1,6 +1,6 @@
 # ESPHome smart meter reader. Select the meter under `packages`.
 substitutions:
-  firmware_version: "00.00.12"
+  firmware_version: "00.00.13"
   # IR receiver of the bitShake SmartMeterReader AIR.
   rx_pin: GPIO5
   # Shortest time between two published values.
@@ -79,6 +79,30 @@ packages:
   # meter: !include meters/modbus_sdm630.yaml  # Untested: SDM630
   # meter: !include meters/modbus_sdm72d.yaml  # Untested: SDM72D
   # meter: !include meters/modbus_trovis_557x.yaml  # Untested: Trovis 557x
+  # ASCII OBIS. All untested.
+  # meter: !include meters/obis_apator_12ec3.yaml  # Untested: Apator 12EC3
+  # meter: !include meters/obis_apator_12ec3g.yaml  # Untested: Apator 12EC3G
+  # meter: !include meters/obis_easymeter_q1d.yaml  # Untested: EasyMeter Q1D
+  # meter: !include meters/obis_easymeter_q3d_q3da1024.yaml  # Untested: EasyMeter Q3D, Q3DA1024
+  # meter: !include meters/obis_ebz_dd3.yaml  # Untested: eBZ DD3
+  # meter: !include meters/obis_elster_honeywell_as1440.yaml  # Untested: Elster / Honeywell AS1440
+  # meter: !include meters/obis_elster_t510.yaml  # Untested: Elster T510
+  # meter: !include meters/obis_emh_lzqj_xc.yaml  # Untested: EMH LZQJ-XC
+  # meter: !include meters/obis_hager_ehz161_ehz361.yaml  # Untested: Hager EHZ161 / EHZ361
+  # meter: !include meters/obis_iskra_mt_174.yaml  # Untested: Iskra MT 174
+  # meter: !include meters/obis_landis_gyr_e650.yaml  # Untested: Landis+Gyr E650
+  # meter: !include meters/obis_landis_plus_gyr_e350.yaml  # Untested: Landis + Gyr E350
+  # meter: !include meters/obis_landis_plus_gyr_zmb120_t213cs.yaml  # Untested: Landis + Gyr ZMB120 T213CS
+  # meter: !include meters/obis_landis_plus_gyr_zmr120ares2r2sfcs.yaml  # Untested: Landis + Gyr ZMR120AReS2R2sfCS
+  # meter: !include meters/obis_logarex_lk11bl.yaml  # Untested: Logarex LK11BL
+  # meter: !include meters/obis_logarex_lk13be.yaml  # Untested: Logarex LK13BE
+  # meter: !include meters/obis_logarex_lk13be803039.yaml  # Untested: Logarex LK13BE803039
+  # meter: !include meters/obis_logarex_lk13be803319.yaml  # Untested: Logarex LK13BE803319
+  # meter: !include meters/obis_metcom_mcs301.yaml  # Untested: MetCom MCS301
+  # meter: !include meters/obis_pafal_20ec3gr.yaml  # Untested: PAFAL 20EC3gr
+  # meter: !include meters/obis_sagemcom_ma105_ma304_single_phase_3_phase_smart_meter.yaml  # Untested: Sagemcom MA105/MA304 single phase/3-phase smart meter
+  # meter: !include meters/obis_sanxing_sx6x1_sxxu1x.yaml  # Untested: Sanxing SX6x1 (SxxU1x)
+  # meter: !include meters/obis_siemens_td_3511.yaml  # Untested: Siemens TD-3511
 
 esphome:
   name: smartmeter

@@ -1,5 +1,9 @@
 # Changelog
 
+## 00.00.13 — 2026-12-29
+
+- Add 23 untested ASCII OBIS (IEC 62056-21) definitions from the Tasmota documentation. Tested on ESPHome's host platform against a simulated meter.
+
 ## 00.00.12 — 2026-12-29
 
 - Add 21 untested Modbus RTU definitions from the Tasmota documentation. Tested on ESPHome's host platform against a simulated device.

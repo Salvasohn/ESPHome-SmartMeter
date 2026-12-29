@@ -1,0 +1,316 @@
+# EMH LZQJ-XC. Untested: not verified on any meter.
+#
+# ASCII OBIS (IEC 62056-21 readout). ESPHome has no decoder for it, so the
+# lambda below reads the lines; it stays in this file so that the package works
+# as a remote package. The checksum of the readout is not verified.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "EMH LZQJ-XC (OBIS)")
+#   +1,5,o,0,300,METER,4
+#   sml(1 1 "2F3F210D0A")
+#   1,0.0.0(@1,Zähler-Nr.,,0_0_0,0
+#   1,0.0.9(@#),Zähler-ID,,0_0_9,0
+#   1,0.9.1(@1),Uhrzeit,,0_9_1,0
+#   1,0.9.2(@1),Datum,,0_9_1,0
+#   1,1.6.1(@1,MaxBezugT1,kW,1_6_1,3
+#   1,1.6.2(@1,MaxBezugT2,kW,1_6_2,3
+#   1,1.8.0(@1,WirkEnBezug,kWh,1_8_0,3
+#   1,1.8.1(@1,WirkEnBezugNT,kWh,1_8_1,3
+#   1,1.8.2(@1,WirkEnBezugHT,kWh,1_8_2,3
+#   1,2.6.1(@1,MaxEinspT1,kW,2_6_1,3
+#   1,2.6.2(@1,MaxEinspT2,kW,2_6_2,3
+#   1,2.8.0(@1,WirkEnEinsp,kWh,2_8_0,3
+#   1,2.8.1(@1,WirkEnEinspNT,kWh,2_8_1,3
+#   1,2.8.2(@1,WirkEnEinspHT,kWh,2_8_2,3
+#   1,3.8.0(@1,BlindEnBezug,kvarh,3_8_0,3
+#   1,3.8.1(@1,BlindEnBezugT1,kvarh,3_8_1,3
+#   1,3.8.2(@1,BlindEnBezugT2,kvarh,3_8_2,3
+#   1,4.8.0(@1,BlindEnEinsp,kvarh,4_8_0,3
+#   1,4.8.1(@1,BlindEnEinspT1,kvarh,4_8_1,3
+#   1,4.8.2(@1,BlindEnEinspT2,kvarh,4_8_2,3
+#
+# Needs the substitutions rx_pin and report_interval. The meter is asked for its data: the IR transmitter is on tx_pin.
+
+substitutions:
+  tx_pin: GPIO4
+  poll_interval_ms: "60000"
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 300
+  rx_buffer_size: 4096
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static std::string line;
+          const uint32_t now = millis();
+          static uint32_t requested_at = 0;
+          static bool started = false;
+          if (!started || now - requested_at >= ${poll_interval_ms}) {
+            started = true;
+            requested_at = now;
+            static const uint8_t REQUEST[] = {0xAF, 0x3F, 0x21, 0x8D, 0x0A};
+            id(meter_uart).write_array(REQUEST, sizeof(REQUEST));
+          }
+          uint8_t byte;
+          while (id(meter_uart).available() > 0 && id(meter_uart).read_byte(&byte)) {
+            // Drop the parity bit of 7E1.
+            const char c = byte & 0x7F;
+            if (c != '\n') {
+              if (c >= 0x20 && line.size() < 256)
+                line += c;
+              continue;
+            }
+            const auto open = line.find('(');
+            if (open == std::string::npos) {
+              line.clear();
+              continue;
+            }
+            const std::string code = line.substr(0, open);
+            const auto close = line.find(')', open);
+            const std::string text = line.substr(open + 1, close == std::string::npos ? close : close - open - 1);
+            char *end = nullptr;
+            const float number = strtof(text.c_str(), &end);
+            const bool numeric = end != text.c_str();
+            // "1.8.0" also fits "1-0:1.8.0" and, without "*" in it, "1.8.0*255".
+            auto matches = [&](const std::string &pattern) {
+              const std::string c = pattern.find('*') == std::string::npos ? code.substr(0, code.find('*')) : code;
+              auto ends = [&](const std::string &tail) {
+                return c.size() >= tail.size() && c.compare(c.size() - tail.size(), tail.size(), tail) == 0;
+              };
+              return c == pattern || ends(":" + pattern) || (pattern[0] == '.' && ends(pattern));
+            };
+            if (numeric && matches("0.0.0"))
+              id(meter_number).publish_state(number);
+            if (matches("0.0.9"))
+              id(meter_id).publish_state(text);
+            if (numeric && matches("0.9.1"))
+              id(meter_time).publish_state(number);
+            if (numeric && matches("0.9.2"))
+              id(meter_date).publish_state(number);
+            if (numeric && matches("1.6.1"))
+              id(maximum_demand_import).publish_state(number);
+            if (numeric && matches("1.6.2"))
+              id(maximum_demand_import_2).publish_state(number);
+            if (numeric && matches("1.8.0"))
+              id(energy_import).publish_state(number);
+            if (numeric && matches("1.8.1"))
+              id(energy_import_tariff_1).publish_state(number);
+            if (numeric && matches("1.8.2"))
+              id(energy_import_tariff_2).publish_state(number);
+            if (numeric && matches("2.6.1"))
+              id(maximum_demand_export).publish_state(number);
+            if (numeric && matches("2.6.2"))
+              id(maximum_demand_export_2).publish_state(number);
+            if (numeric && matches("2.8.0"))
+              id(energy_export).publish_state(number);
+            if (numeric && matches("2.8.1"))
+              id(energy_export_tariff_1).publish_state(number);
+            if (numeric && matches("2.8.2"))
+              id(energy_export_tariff_2).publish_state(number);
+            if (numeric && matches("3.8.0"))
+              id(reactive_energy_import).publish_state(number);
+            if (numeric && matches("3.8.1"))
+              id(reactive_energy_import_tariff_1).publish_state(number);
+            if (numeric && matches("3.8.2"))
+              id(reactive_energy_import_tariff_2).publish_state(number);
+            if (numeric && matches("4.8.0"))
+              id(reactive_energy_export).publish_state(number);
+            if (numeric && matches("4.8.1"))
+              id(reactive_energy_export_tariff_1).publish_state(number);
+            if (numeric && matches("4.8.2"))
+              id(reactive_energy_export_tariff_2).publish_state(number);
+            line.clear();
+          }
+
+sensor:
+  - platform: template
+    id: meter_number
+    name: "Meter number"
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: meter_time
+    name: "Meter time"
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: meter_date
+    name: "Meter date"
+    accuracy_decimals: 0
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: maximum_demand_import
+    name: "Maximum demand import"
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: maximum_demand_import_2
+    name: "Maximum demand import 2"
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import
+    name: "Energy import"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import_tariff_1
+    name: "Energy import tariff 1"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_import_tariff_2
+    name: "Energy import tariff 2"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: maximum_demand_export
+    name: "Maximum demand export"
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: maximum_demand_export_2
+    name: "Maximum demand export 2"
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_export
+    name: "Energy export"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_export_tariff_1
+    name: "Energy export tariff 1"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: energy_export_tariff_2
+    name: "Energy export tariff 2"
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_import
+    name: "Reactive energy import"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_import_tariff_1
+    name: "Reactive energy import tariff 1"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_import_tariff_2
+    name: "Reactive energy import tariff 2"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_export
+    name: "Reactive energy export"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_export_tariff_1
+    name: "Reactive energy export tariff 1"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+  - platform: template
+    id: reactive_energy_export_tariff_2
+    name: "Reactive energy export tariff 2"
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+    update_interval: never
+    filters:
+      - throttle: ${report_interval}
+
+text_sensor:
+  - platform: template
+    id: meter_id
+    name: "Meter ID"
+    entity_category: diagnostic

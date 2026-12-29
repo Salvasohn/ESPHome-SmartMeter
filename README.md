@@ -45,7 +45,16 @@ The bitShake reading head cannot read them. You need an ESP32 with an RS485 tran
 
 A transceiver without automatic direction control also needs `flow_control_pin` in the `modbus` section of the meter file. Only reading is implemented; check baud rate, parity and device address against your device.
 
-Not covered: Modbus TCP (Fronius, SMA), the JANZ C3801 (its register widths do not follow Modbus), and everything the documentation reads by other means (ASCII OBIS, M-Bus, encrypted DLMS, CAN, VBus, eBus, raw).
+## ASCII OBIS meters (untested)
+
+The `obis_*.yaml` files define 23 meters that send their readings as text (IEC 62056-21). ESPHome has no decoder for this, so each file contains its own. **None has been tried on a meter.**
+
+- Meters that send on their own only need `rx_pin`.
+- Others are asked for their data every `poll_interval_ms` (60 s or more); this needs the IR transmitter on `tx_pin` (default GPIO4, the usual pin of the bitShake head, not verified). Some of them then change from 300 baud to a faster rate; the tests do not simulate that change.
+- The checksum of the readout is not verified, and there is no spike filter.
+- Meters on a P1 port (115200 baud) may need an inverted `rx_pin`.
+
+Not covered: Modbus TCP (Fronius, SMA), the JANZ C3801 (its register widths do not follow Modbus), the Kamstrup Multical M401, and everything the documentation reads by other means (M-Bus, encrypted DLMS, Kamstrup binary, CAN, VBus, eBus, raw).
 
 ## Installation
 
@@ -162,6 +171,7 @@ Test (Linux):
 python3 esphome/tests/test_spike_filter.py
 python3 esphome/tests/test_sml_meters.py      # all untested SML meters, about 10 minutes
 python3 esphome/tests/test_modbus_meters.py   # all Modbus packages
+python3 esphome/tests/test_obis_meters.py     # all ASCII OBIS packages
 ```
 
 Repository rules: [AGENTS.md](AGENTS.md).
