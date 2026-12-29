@@ -6,7 +6,7 @@ ESPHome firmware that reads an electricity meter through its customer interface 
 
 One meter is implemented: the owner's "Iskra AM550", read as **unencrypted SML** like the Tasmota script that runs on the device. Everything meter specific (baud rate, OBIS codes, scaling, names) is in one file, [`esphome/meters/iskra_am550.yaml`](esphome/meters/iskra_am550.yaml). ESPHome's `sml` component decodes it; there is no own code.
 
-Status: runs on the owner's reader and receives the meter's SML (seen with 00.00.03). Energy was 10 times too high with 00.00.04; the corrected scaling of 00.00.05 is **not yet verified** against the meter.
+Status: runs on the owner's reader and receives the meter's SML (seen with 00.00.03). The owner confirmed the readings of 00.00.05.
 
 Reader: [bitShake SmartMeterReader AIR](https://www.amazon.de/dp/B0CCMXSPVX), see [hardware](hardware/README.md).
 
@@ -28,10 +28,29 @@ Reader: [bitShake SmartMeterReader AIR](https://www.amazon.de/dp/B0CCMXSPVX), se
 
 Values are published at most every `report_interval` (10 s). If nothing arrives, check the position of the reading head.
 
+## Spike filter
+
+Implausible values from the meter are dropped before they reach Home Assistant; the log shows `spike_filter` warnings for them.
+
+| Check | Substitution | Default |
+| --- | --- | --- |
+| Energy never falls and grows no faster than the connection allows | `max_power_kw` | 30 |
+| Power outside that range is dropped | `max_power_kw` | 30 |
+| A larger power change between two telegrams must be seen twice | `max_power_step_w` | 5000 |
+| A rejected energy value that stays is accepted after | `confirm_count` telegrams | 10 |
+
+After a start the energy sensors wait for three matching telegrams. A wrong value inside the plausible range cannot be recognised.
+
 ## Development
 
 ```bash
 esphome compile esphome/smartmeter.yaml
+```
+
+The filter is tested on ESPHome's host platform (Linux):
+
+```bash
+python3 esphome/tests/test_spike_filter.py
 ```
 
 Repository rules: [AGENTS.md](AGENTS.md). Changes: [CHANGELOG](CHANGELOG.md). Third-party material: [NOTICE](NOTICE.md). License: [MIT](LICENSE).
