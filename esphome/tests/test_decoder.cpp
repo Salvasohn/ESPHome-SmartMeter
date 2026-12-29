@@ -2,16 +2,16 @@
 // raw, as M-Bus and as HDLC, and decode it again.
 #include <cassert>
 #include <cstdio>
+#include <cstring>
 #include <vector>
 
 #include <mbedtls/gcm.h>
 
 #include <dlms_parser/decryption/aes_128_gcm_decryptor_mbedtls.h>
 
-#include "frame_decoder.h"
-#include "positional_layout.h"
+#include "iskra_am550_decoder.h"
 
-using namespace esphome::dlms_positional;
+using namespace esphome::iskra_am550;
 using Bytes = std::vector<uint8_t>;
 
 static const uint8_t KEY[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15};
@@ -88,13 +88,42 @@ static Bytes hdlc_frame(const Bytes &apdu) {
 }
 
 static bool decodes(Bytes frame, dlms_parser::Aes128GcmDecryptor *decryptor) {
-  Element e[MAX_ELEMENTS];
-  if (!parse_flat_structure(decode_frame(frame, decryptor), 9, e))
+  Reading r;
+  if (!decode_telegram(frame, decryptor, r))
     return false;
-  return e[1].number == 1 && e[8].number == 8;
+  return r.values[ENERGY_IMPORT] == 0.001 && r.values[REACTIVE_POWER_EXPORT] == 8;
+}
+
+// Decrypted example telegram from the Tasmota "Iskra AM550" notes.
+static void test_payload() {
+  const Bytes am550 = {
+      0x02, 0x09, 0x09, 0x0c, 0x07, 0xe8, 0x0b, 0x0e, 0x04, 0x12, 0x0c, 0x0c, 0x00, 0xff, 0xc4, 0x00,
+      0x06, 0x00, 0x01, 0x5a, 0xb1, 0x06, 0x00, 0x03, 0xdb, 0xc9, 0x06, 0x00, 0x00, 0x3d, 0x1b, 0x06,
+      0x00, 0x02, 0x7b, 0xe4, 0x06, 0x00, 0x00, 0x00, 0x11, 0x06, 0x00, 0x00, 0x00, 0x00, 0x06, 0x00,
+      0x00, 0x00, 0x00, 0x06, 0x00, 0x00, 0x00, 0xba};
+  Reading r;
+  assert(parse_payload(am550, r));
+  const double expected[VALUE_COUNT] = {88.753, 252.873, 15.643, 162.788, 17, 0, 0, 186};
+  for (int i = 0; i < VALUE_COUNT; i++)
+    assert(r.values[i] == expected[i]);
+  assert(std::strcmp(r.time, "2024-11-14 18:12:12") == 0);
+
+  // Every truncation, a trailing byte, a wrong tag and an implausible date.
+  for (size_t n = 0; n < am550.size(); n++)
+    assert(!parse_payload(std::span(am550).first(n), r));
+  auto bad = am550;
+  bad.push_back(0);
+  assert(!parse_payload(bad, r));
+  bad = am550;
+  bad[16] = 0x05;
+  assert(!parse_payload(bad, r));
+  bad = am550;
+  bad[6] = 13;
+  assert(!parse_payload(bad, r));
 }
 
 int main() {
+  test_payload();
   const auto plain = plain_telegram();
   const auto apdu = encrypted_apdu(plain);
   dlms_parser::Aes128GcmDecryptorMbedTls decryptor;
@@ -114,6 +143,6 @@ int main() {
   decryptor.set_decryption_key(*dlms_parser::Aes128GcmDecryptionKey::from_bytes(wrong));
   assert(!decodes(apdu, &decryptor));
 
-  std::puts("frame_decoder: ok");
+  std::puts("iskra_am550_decoder: ok");
   return 0;
 }

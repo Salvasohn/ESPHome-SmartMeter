@@ -1,9 +1,9 @@
 # ESPHome smart meter reader: the only file needed in the ESPHome dashboard.
 # Meter and component are fetched from the pinned tag of this repository.
 substitutions:
-  firmware_version: "00.00.01"
-  # Pin connected to the meter interface. GPIO3 is UART0 RX of the ESP8266.
-  rx_pin: GPIO3
+  firmware_version: "00.00.02"
+  # IR receiver of the bitShake SmartMeterReader AIR.
+  rx_pin: GPIO5
 
 # Private repository: read-only token (Contents: Read-only, this repository).
 packages:
@@ -22,7 +22,7 @@ external_components:
       path: esphome/components
       username: !secret github_username
       password: !secret github_token
-    components: [dlms_positional]
+    components: [iskra_am550]
 
 esphome:
   name: smartmeter
@@ -31,13 +31,14 @@ esphome:
     name: salvasohn.esphome-smartmeter
     version: ${firmware_version}
 
-esp8266:
-  board: d1_mini
+# bitShake SmartMeterReader AIR: ESP32-C3-MINI-1.
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
 
 logger:
   level: DEBUG
-  # UART0 belongs to the meter.
-  baud_rate: 0
 
 api:
   encryption:
