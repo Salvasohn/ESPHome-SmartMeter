@@ -1,0 +1,43 @@
+name: Host tests and ESPHome builds
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: C++ host tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Application version matches VERSION
+        run: |
+          for f in esphome/smartmeter*.yaml; do grep -q "firmware_version: \"$(cat VERSION)\"" "$f"; done
+      - name: Install Mbed TLS
+        run: sudo apt-get update && sudo apt-get install -y libmbedtls-dev
+      - name: Host tests
+        run: esphome/tests/run.sh
+
+  esphome:
+    name: ESPHome build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned ESPHome
+        run: python -m pip install esphome==2026.12.3
+      - name: Build with placeholder secrets (no flash)
+        run: |
+          cp esphome/secrets.example.yaml esphome/secrets.yaml
+          sed -i 's|^api_encryption_key: .*|api_encryption_key: "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="|' esphome/secrets.yaml
+          esphome compile esphome/smartmeter.yaml

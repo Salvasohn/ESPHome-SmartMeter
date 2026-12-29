@@ -1,0 +1,12 @@
+# Secrets, keys and device data are never committed.
+**/secrets.yaml
+**/.esphome/
+**/.pio/
+**/__pycache__/
+*.pyc
+*.bin
+*.elf
+*.hex
+*.log
+*.dump
+.env
