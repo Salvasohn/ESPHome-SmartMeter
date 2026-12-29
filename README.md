@@ -139,6 +139,10 @@ python3 esphome/tests/test_spike_filter.py
 
 Repository rules: [AGENTS.md](AGENTS.md).
 
+## Support the project
+
+If this project saved you some time, you can [sponsor it on GitHub](https://github.com/sponsors/Salvasohn). Sponsoring is voluntary and does not include support or a promise of new features.
+
 ## License
 
 Code and documentation: [MIT](LICENSE). Third-party material: [NOTICE](NOTICE.md).

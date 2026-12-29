@@ -1,5 +1,9 @@
 # Changelog
 
+## 00.00.10 — 2026-12-29
+
+- Add the sponsor button and a note in the README. No code changes.
+
 ## 00.00.09 — 2026-12-29
 
 - Name the meter correctly: it is an Itron 3.HZ, not an Iskra AM550. The meter file is now `esphome/meters/itron_3hz.yaml`; readings and filter are unchanged.
