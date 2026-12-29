@@ -18,9 +18,9 @@ Values are published at most every 10 s.
 | Part | Used here |
 | --- | --- |
 | Reading head | [bitShake SmartMeterReader AIR](https://www.amazon.de/dp/B0CCMXSPVX) (ESP32-C3, IR receive on GPIO5) |
-| Meter | unencrypted binary **SML**, 9600 baud. The owner calls it "Iskra AM550"; its server ID reports the manufacturer code `ITR` (Itron) |
+| Meter | **Itron 3.HZ** (type 3.HZ-BC-D4-A1-12, bidirectional), unencrypted binary **SML**, 9600 baud |
 
-One meter is implemented. It is **not** the encrypted DLMS variant that the Tasmota documentation lists as "Iskra AM550". Status: the readings are confirmed on one unit; the spike filter and error counter are tested on the host only.
+One meter is implemented. It is **not** for the Iskra AM550, which the Tasmota documentation lists as an encrypted DLMS meter. Status: the readings are confirmed on one unit; the spike filter and error counter are tested on the host only.
 
 ## Installation
 
@@ -88,7 +88,7 @@ After a start the energy sensors wait for three matching telegrams. A wrong valu
 
 ## Another SML meter
 
-Everything specific to the meter is in [`esphome/meters/iskra_am550.yaml`](esphome/meters/iskra_am550.yaml): baud rate, OBIS codes, scaling and filter. Copy it, adapt it and select your file in the device configuration.
+Everything specific to the meter is in [`esphome/meters/itron_3hz.yaml`](esphome/meters/itron_3hz.yaml): baud rate, OBIS codes, scaling and filter. Copy it, adapt it and select your file in the device configuration.
 
 **Check the scaling.** ESPHome's `sml` publishes the raw integer and ignores the scaler in the telegram, while Tasmota applies it. The factor `0.0001` fits a meter that counts in 0.1 Wh. If readings are off by a power of ten, this factor is the cause; a meter whose precision setting changes also changes it.
 

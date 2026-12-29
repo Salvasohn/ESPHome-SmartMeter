@@ -1,5 +1,10 @@
 # Changelog
 
+## 00.00.09 — 2026-12-29
+
+- Name the meter correctly: it is an Itron 3.HZ, not an Iskra AM550. The meter file is now `esphome/meters/itron_3hz.yaml`; readings and filter are unchanged.
+- **Action needed:** change `files:` in your device YAML to `esphome/meters/itron_3hz.yaml`.
+
 ## 00.00.08 — 2026-12-29
 
 - Rewrite the documentation. No change to the firmware.
