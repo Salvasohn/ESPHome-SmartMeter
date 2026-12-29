@@ -1,0 +1,87 @@
+# Iskra AM550 with the Wiener Netze customer interface: 9600 8N1, AES-128-GCM
+# encrypted DLMS push with a structure of 9 values without OBIS codes.
+# ESPHome's dlms_meter assigns values by OBIS code and cannot map this layout.
+# Source: Tasmota Smart Meter Interface, "Iskra AM550", and Wiener Netze.
+# Status: synthetic tests and build only, not verified on hardware.
+#
+# Needs the substitution rx_pin, the secret meter_decryption_key and the
+# component dlms_positional.
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  baud_rate: 9600
+  rx_buffer_size: 1024
+
+dlms_positional:
+  uart_id: meter_uart
+  elements: 9
+  decryption_key: !secret meter_decryption_key
+
+text_sensor:
+  - platform: dlms_positional
+    index: 0
+    name: "Meter time"
+    entity_category: diagnostic
+
+sensor:
+  # Energy registers arrive in Wh (varh).
+  - platform: dlms_positional
+    index: 1
+    name: "Energy import"
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    device_class: energy
+    state_class: total_increasing
+    filters: [multiply: 0.001]
+  - platform: dlms_positional
+    index: 2
+    name: "Energy export"
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    device_class: energy
+    state_class: total_increasing
+    filters: [multiply: 0.001]
+  - platform: dlms_positional
+    index: 3
+    name: "Reactive energy import"
+    unit_of_measurement: kvarh
+    accuracy_decimals: 3
+    device_class: reactive_energy
+    state_class: total_increasing
+    filters: [multiply: 0.001]
+  - platform: dlms_positional
+    index: 4
+    name: "Reactive energy export"
+    unit_of_measurement: kvarh
+    accuracy_decimals: 3
+    device_class: reactive_energy
+    state_class: total_increasing
+    filters: [multiply: 0.001]
+  - platform: dlms_positional
+    index: 5
+    name: "Power import"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+  - platform: dlms_positional
+    index: 6
+    name: "Power export"
+    unit_of_measurement: W
+    accuracy_decimals: 0
+    device_class: power
+    state_class: measurement
+  - platform: dlms_positional
+    index: 7
+    name: "Reactive power import"
+    unit_of_measurement: var
+    accuracy_decimals: 0
+    device_class: reactive_power
+    state_class: measurement
+  - platform: dlms_positional
+    index: 8
+    name: "Reactive power export"
+    unit_of_measurement: var
+    accuracy_decimals: 0
+    device_class: reactive_power
+    state_class: measurement
