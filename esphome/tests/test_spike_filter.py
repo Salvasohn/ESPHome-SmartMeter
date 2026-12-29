@@ -78,6 +78,14 @@ def config(port):
         assert line in meter
         report = f'    on_value:\n      - logger.log: {{format: "PUBLISHED {name} = %.4f", args: [x]}}\n'
         meter = meter.replace(line, line + report)
+    # The invalid value counter, read every second in this test.
+    counter = "    lambda: return id(invalid_count);\n    update_interval: ${report_interval}\n"
+    assert counter in meter
+    meter = meter.replace(
+        counter,
+        "    lambda: return id(invalid_count);\n    update_interval: 1s\n"
+        '    on_value:\n      - logger.log: {format: "COUNTER %.0f", args: [x]}\n',
+    )
     return "esphome:\n  name: filtertest\nhost:\nlogger:\n  level: DEBUG\n" + meter
 
 
@@ -101,45 +109,69 @@ def main():
         threading.Thread(target=lambda: [lines.put(line) for line in process.stdout], daemon=True).start()
         time.sleep(1)
 
-        def send(energy, power, count=1):
+        counts = []  # "invalid values" totals named in the warnings
+        counter = []  # values of the sensor
+
+        def read(seconds, published):
+            end = time.time() + seconds
+            while time.time() < end:
+                try:
+                    line = lines.get(timeout=0.02)
+                except queue.Empty:
+                    continue
+                if match := re.search(r"PUBLISHED (Energy import|Power) = (-?\d+\.\d+)", line):
+                    published[match[1]].append(float(match[2]))
+                if match := re.search(r"\(invalid values: (\d+)\)", line):
+                    counts.append(int(match[1]))
+                if match := re.search(r"COUNTER (\d+)", line):
+                    counter.append(int(match[1]))
+
+        def send(energy, power, count=1, damaged=False):
             """Feed telegrams and return the published (energy, power) values."""
             published = {"Energy import": [], "Power": []}
             for _ in range(count):
-                os.write(master, telegram(energy, power))
-                end = time.time() + 0.15
-                while time.time() < end:
-                    try:
-                        line = lines.get(timeout=0.02)
-                    except queue.Empty:
-                        continue
-                    match = re.search(r"PUBLISHED (Energy import|Power) = (-?\d+\.\d+)", line)
-                    if match:
-                        published[match[1]].append(float(match[2]))
+                data = telegram(energy, power)
+                if damaged:
+                    data = data[:-1] + bytes([data[-1] ^ 0xFF])
+                os.write(master, data)
+                read(0.15, published)
             return published["Energy import"], published["Power"]
 
         def near(values, expected):
             return len(values) == len(expected) and all(abs(a - b) < 0.002 for a, b in zip(values, expected))
 
-        def check(name, result, energy, power):
+        def check(name, result, energy, power, invalid=0):
+            total = check.total + invalid
+            new = counts[check.seen:]
             ok = near(result[0], energy) and near(result[1], power)
-            print(("ok   " if ok else "FAIL ") + name + ("" if ok else f": {result}"))
+            ok = ok and new == list(range(check.total + 1, total + 1))
+            check.total, check.seen = total, len(counts)
+            print(("ok   " if ok else "FAIL ") + name + ("" if ok else f": {result} invalid {new}"))
             return ok
+
+        check.total = check.seen = 0
 
         try:
             results = [
                 # Energy needs three matching telegrams after a start.
-                check("start", send(BASE, 500, 3), [BASE], [500, 500, 500]),
+                check("wrong first value", send(BASE * 10, 500), [], [500]),
+                check("start", send(BASE, 500, 3), [BASE], [500, 500, 500], invalid=1),
                 check("normal", send(BASE + 0.001, 600), [BASE + 0.001], [600]),
-                check("energy spike up", send(BASE * 10, 600), [], [600]),
-                check("energy spike down", send(12.0, 600), [], [600]),
+                check("energy spike up", send(BASE * 10, 600), [], [600], invalid=1),
+                check("energy spike down", send(12.0, 600), [], [600], invalid=1),
                 check("after spikes", send(BASE + 0.002, 600), [BASE + 0.002], [600]),
                 check("real power step", send(BASE + 0.002, 8000, 2), [BASE + 0.002] * 2, [8000]),
                 check("single power spike", send(BASE + 0.002, 25000), [BASE + 0.002], []),
-                check("after power spike", send(BASE + 0.002, 8000), [BASE + 0.002], [8000]),
-                check("impossible power", send(BASE + 0.002, 900000, 3), [BASE + 0.002] * 3, []),
-                check("persistent new value: not yet", send(BASE + 100, 8000, 9), [], [8000] * 9),
+                check("after power spike", send(BASE + 0.002, 8000), [BASE + 0.002], [8000], invalid=1),
+                check("impossible power", send(BASE + 0.002, 900000, 3), [BASE + 0.002] * 3, [], invalid=3),
+                check("persistent new value: not yet", send(BASE + 100, 8000, 9), [], [8000] * 9, invalid=9),
                 check("persistent new value: accepted", send(BASE + 100, 8000), [BASE + 100], [8000]),
+                check("checksum error", send(BASE + 100, 8000, damaged=True), [], [], invalid=1),
             ]
+            read(1.5, {"Energy import": [], "Power": []})
+            ok = bool(counter) and counter[-1] == check.total
+            print(("ok   " if ok else "FAIL ") + "counter sensor" + ("" if ok else f": {counter[-3:]}"))
+            results.append(ok)
         finally:
             process.terminate()
             process.wait()
