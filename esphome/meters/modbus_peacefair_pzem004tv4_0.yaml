@@ -1,0 +1,242 @@
+# Peacefair PZEM004TV4.0. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Peacefair PZEM004TV4.0 (MODBus)")
+#   +1,3,m,0,9600,modbus,1,3,r010400000009,r020400000009,r030400000009
+#   1,010412UUuu@i0:10,Voltage,V,Volt_2,1
+#   1,010412x2UUuuUUuus@i0:1000,Current,A,Curr_1,3
+#   1,010412x6UUuuUUuus@i0:10,Power,W,Pow_1,1
+#   1,010412x14UUuu@i0:10,Frequency,Hz,Freq_1,1
+#   1,010412x16UUuu@i0:100,Power Factor,PF,PF_1,2
+#   1,020412UUuu@i1:10,Voltage,V,Volt_2,1
+#   1,020412x2UUuuUUuus@i1:1000,Current,A,Curr_2,3
+#   1,020412x6UUuuUUuus@i1:10,Power,W,Pow_2,1
+#   1,020412x14UUuu@i1:10,Frequency,Hz,Freq_2,1
+#   1,020412x16UUuu@i1:100,Power Factor,PF,PF_2,2
+#   1,030412UUuu@i2:10,Voltage,V,Volt_3,1
+#   1,030412x2UUuuUUuus@i2:1000,Current,A,Curr_3,3
+#   1,030412x6UUuuUUuus@i2:10,Power,W,Pow_3,1
+#   1,030412x14UUuu@i2:10,Frequency,Hz,Freq_3,1
+#   1,030412x16UUuu@i2:100,Power Factor,PF,PF_3,2
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_1
+    address: 1
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+  - id: device_2
+    address: 2
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+  - id: device_3
+    address: 3
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: device_1_voltage
+    name: "Device 1 Voltage"
+    register_type: read
+    address: 0x0000
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: device_1_current
+    name: "Device 1 Current"
+    register_type: read
+    address: 0x0001
+    value_type: U_DWORD_R
+    accuracy_decimals: 3
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: device_1_power
+    name: "Device 1 Power"
+    register_type: read
+    address: 0x0003
+    value_type: U_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: device_1_frequency
+    name: "Device 1 Frequency"
+    register_type: read
+    address: 0x0007
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "Hz"
+    device_class: frequency
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: device_1_power_factor
+    name: "Device 1 Power Factor"
+    register_type: read
+    address: 0x0008
+    value_type: U_WORD
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: device_2_voltage
+    name: "Device 2 Voltage"
+    register_type: read
+    address: 0x0000
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: device_2_current
+    name: "Device 2 Current"
+    register_type: read
+    address: 0x0001
+    value_type: U_DWORD_R
+    accuracy_decimals: 3
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: device_2_power
+    name: "Device 2 Power"
+    register_type: read
+    address: 0x0003
+    value_type: U_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: device_2_frequency
+    name: "Device 2 Frequency"
+    register_type: read
+    address: 0x0007
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "Hz"
+    device_class: frequency
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: device_2_power_factor
+    name: "Device 2 Power Factor"
+    register_type: read
+    address: 0x0008
+    value_type: U_WORD
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_3
+    id: device_3_voltage
+    name: "Device 3 Voltage"
+    register_type: read
+    address: 0x0000
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_3
+    id: device_3_current
+    name: "Device 3 Current"
+    register_type: read
+    address: 0x0001
+    value_type: U_DWORD_R
+    accuracy_decimals: 3
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.001
+  - platform: modbus_controller
+    modbus_controller_id: device_3
+    id: device_3_power
+    name: "Device 3 Power"
+    register_type: read
+    address: 0x0003
+    value_type: U_DWORD_R
+    accuracy_decimals: 1
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_3
+    id: device_3_frequency
+    name: "Device 3 Frequency"
+    register_type: read
+    address: 0x0007
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "Hz"
+    device_class: frequency
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_3
+    id: device_3_power_factor
+    name: "Device 3 Power Factor"
+    register_type: read
+    address: 0x0008
+    value_type: U_WORD
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01

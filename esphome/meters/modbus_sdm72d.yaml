@@ -1,0 +1,417 @@
+# SDM72D. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "SDM72D (MODBus)")
+#   +1,25,mN1,0,9600,SDM72D,26,1,01040000,01040002,01040004,01040006,01040008,0104000a,0104000c,0104000e,01040010,01040012,01040014,01040016,01040018,0104001a,0104001c,0104001e,01040020,01040022,0104002a,0104002e,01040030,01040034,01040038,0104003c,0104003e,01040046,01040048,0104004A,01040156,01040158,0104018c,01040500,01040502
+#   1,010404ffffffff@i0:1,Voltage P1,V,voltage_phase1,2
+#   1,010404ffffffff@i1:1,Voltage P2,V,voltage_phase2,2
+#   1,010404ffffffff@i2:1,Voltage P3,V,voltage_phase3,2
+#   1,010404ffffffff@i3:1,Current P1,A,current_phase1,2
+#   1,010404ffffffff@i4:1,Current P2,A,current_phase2,2
+#   1,010404ffffffff@i5:1,Current P3,A,current_phase3,2
+#   1,010404ffffffff@i6:1,Power P1,W,power_phase1,2
+#   1,010404ffffffff@i7:1,Power P2,W,power_phase2,2
+#   1,010404ffffffff@i8:1,Power P3,W,power_phase3,2
+#   1,010404ffffffff@i9:1,Power Apparent P1,VA,power_apparent_phase1,2
+#   1,010404ffffffff@i10:1,Power Apparent P2,VA,power_apparent_phase2,2
+#   1,010404ffffffff@i11:1,Power Apparent P3,VA,power_apparent_phase3,2
+#   1,010404ffffffff@i12:1,Power Reactive P1,VAr,power_reactive_phase1,2
+#   1,010404ffffffff@i13:1,Power Reactive P2,VAr,power_reactive_phase2,2
+#   1,010404ffffffff@i14:1,Power Reactive P3,VAr,power_reactive_phase3,2
+#   1,010404ffffffff@i15:1,Power Factor P1,,power_factor_phase1,2
+#   1,010404ffffffff@i16:1,Power Factor P2,,power_factor_phase2,2
+#   1,010404ffffffff@i17:1,Power Factor P3,,power_factor_phase3,2
+#   1,010404ffffffff@i18:1,Average Voltage,V,voltage_avg,2
+#   1,010404ffffffff@i19:1,Average Current,A,current_avg,2
+#   1,010404ffffffff@i20:1,Current Total,A,current_total,2
+#   1,010404ffffffff@i21:1,Power Total,W,power_total,2
+#   1,010404ffffffff@i22:1,Power Apparent Total,VA,power_apparent_total,2
+#   1,010404ffffffff@i23:1,Power Reactive Total,VAr,power_reactive_total,2
+#   1,010404ffffffff@i24:1,Power Factor Total,,power_factor_total,2
+#   1,010404ffffffff@i25:1,Frequency,Hz,frequency,2
+#   1,010404ffffffff@i26:1,Energy Imported,kWh,energy_imported,3
+#   1,010404ffffffff@i27:1,Energy Exported,kWh,energy_exported,3
+#   1,010404ffffffff@i28:1,Energy Total,kWh,energy_total,3
+#   1,010404ffffffff@i29:1,Energy Reactive Total,kVArh,energy_reactive_total,3
+#   1,010404ffffffff@i30:1,Net Energy,kWh,energy_net,3
+#   1,010404ffffffff@i31:1,Import Power,W,power_import,2
+#   1,010404ffffffff@i32:1,Export Power,W,power_export,2
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_1
+    address: 1
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_p1
+    name: "Voltage P1"
+    register_type: read
+    address: 0x0000
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_p2
+    name: "Voltage P2"
+    register_type: read
+    address: 0x0002
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_p3
+    name: "Voltage P3"
+    register_type: read
+    address: 0x0004
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_p1
+    name: "Current P1"
+    register_type: read
+    address: 0x0006
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_p2
+    name: "Current P2"
+    register_type: read
+    address: 0x0008
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_p3
+    name: "Current P3"
+    register_type: read
+    address: 0x000A
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_p1
+    name: "Power P1"
+    register_type: read
+    address: 0x000C
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_p2
+    name: "Power P2"
+    register_type: read
+    address: 0x000E
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_p3
+    name: "Power P3"
+    register_type: read
+    address: 0x0010
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_apparent_p1
+    name: "Power Apparent P1"
+    register_type: read
+    address: 0x0012
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "VA"
+    device_class: apparent_power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_apparent_p2
+    name: "Power Apparent P2"
+    register_type: read
+    address: 0x0014
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "VA"
+    device_class: apparent_power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_apparent_p3
+    name: "Power Apparent P3"
+    register_type: read
+    address: 0x0016
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "VA"
+    device_class: apparent_power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_reactive_p1
+    name: "Power Reactive P1"
+    register_type: read
+    address: 0x0018
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "var"
+    device_class: reactive_power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_reactive_p2
+    name: "Power Reactive P2"
+    register_type: read
+    address: 0x001A
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "var"
+    device_class: reactive_power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_reactive_p3
+    name: "Power Reactive P3"
+    register_type: read
+    address: 0x001C
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "var"
+    device_class: reactive_power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_factor_p1
+    name: "Power Factor P1"
+    register_type: read
+    address: 0x001E
+    value_type: FP32
+    accuracy_decimals: 2
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_factor_p2
+    name: "Power Factor P2"
+    register_type: read
+    address: 0x0020
+    value_type: FP32
+    accuracy_decimals: 2
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_factor_p3
+    name: "Power Factor P3"
+    register_type: read
+    address: 0x0022
+    value_type: FP32
+    accuracy_decimals: 2
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: average_voltage
+    name: "Average Voltage"
+    register_type: read
+    address: 0x002A
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: average_current
+    name: "Average Current"
+    register_type: read
+    address: 0x002E
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: current_total
+    name: "Current Total"
+    register_type: read
+    address: 0x0030
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_total
+    name: "Power Total"
+    register_type: read
+    address: 0x0034
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_apparent_total
+    name: "Power Apparent Total"
+    register_type: read
+    address: 0x0038
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "VA"
+    device_class: apparent_power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_reactive_total
+    name: "Power Reactive Total"
+    register_type: read
+    address: 0x003C
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "var"
+    device_class: reactive_power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_factor_total
+    name: "Power Factor Total"
+    register_type: read
+    address: 0x003E
+    value_type: FP32
+    accuracy_decimals: 2
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: frequency
+    name: "Frequency"
+    register_type: read
+    address: 0x0046
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "Hz"
+    device_class: frequency
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_imported
+    name: "Energy Imported"
+    register_type: read
+    address: 0x0048
+    value_type: FP32
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_exported
+    name: "Energy Exported"
+    register_type: read
+    address: 0x004A
+    value_type: FP32
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_total
+    name: "Energy Total"
+    register_type: read
+    address: 0x0156
+    value_type: FP32
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_reactive_total
+    name: "Energy Reactive Total"
+    register_type: read
+    address: 0x0158
+    value_type: FP32
+    accuracy_decimals: 3
+    unit_of_measurement: "kvarh"
+    device_class: reactive_energy
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: net_energy
+    name: "Net Energy"
+    register_type: read
+    address: 0x018C
+    value_type: FP32
+    accuracy_decimals: 3
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: import_power
+    name: "Import Power"
+    register_type: read
+    address: 0x0500
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: export_power
+    name: "Export Power"
+    register_type: read
+    address: 0x0502
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement

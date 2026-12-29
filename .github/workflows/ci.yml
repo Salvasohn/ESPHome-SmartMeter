@@ -30,6 +30,8 @@ jobs:
         run: python3 esphome/tests/test_spike_filter.py
       - name: Sample of the untested meters
         run: python3 esphome/tests/test_sml_meters.py esphome/meters/holley_dtz541.yaml esphome/meters/ebz_md3.yaml
+      - name: Sample of the Modbus devices
+        run: python3 esphome/tests/test_modbus_meters.py esphome/meters/modbus_sdm630.yaml esphome/meters/modbus_sbc_ale3_2x.yaml
       - name: Build with placeholder secrets (no flash)
         run: |
           cp esphome/secrets.example.yaml esphome/secrets.yaml

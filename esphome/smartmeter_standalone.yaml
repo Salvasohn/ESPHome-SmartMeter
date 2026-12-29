@@ -1,7 +1,7 @@
 # ESPHome smart meter reader: the only file needed in the ESPHome dashboard.
 # The meter definition is fetched from the pinned tag of this repository.
 substitutions:
-  firmware_version: "00.00.11"
+  firmware_version: "00.00.12"
   # IR receiver of the bitShake SmartMeterReader AIR.
   rx_pin: GPIO5
   # Shortest time between two published values.
@@ -61,6 +61,28 @@ packages:
     # files: [esphome/meters/logarex_lk13be_lk13be904639.yaml]  # Untested: Logarex LK13BE (LK13BE904639)
     # files: [esphome/meters/zpa_gh302.yaml]  # Untested: ZPA GH302
     # files: [esphome/meters/zpa_gh305.yaml]  # Untested: ZPA GH305
+    # Modbus RTU (needs an RS485 transceiver, not the IR head). All untested.
+    # files: [esphome/meters/modbus_abb_b23.yaml]  # Untested: ABB B23
+    # files: [esphome/meters/modbus_carlo_gavazzi_em340.yaml]  # Untested: Carlo Gavazzi EM340
+    # files: [esphome/meters/modbus_ddm18sd.yaml]  # Untested: DDM18SD
+    # files: [esphome/meters/modbus_deye.yaml]  # Untested: DEYE
+    # files: [esphome/meters/modbus_finder_7m_38_series.yaml]  # Untested: Finder 7M.38 Series
+    # files: [esphome/meters/modbus_growatt_max4200.yaml]  # Untested: Growatt MAX4200
+    # files: [esphome/meters/modbus_hiking_dds238_2_zn_s3_4x.yaml]  # Untested: Hiking DDS238-2 ZN/S3 4x
+    # files: [esphome/meters/modbus_huawei_sun2000_10ktl.yaml]  # Untested: Huawei SUN2000-10KTL
+    # files: [esphome/meters/modbus_inepro_pro380_mod.yaml]  # Untested: inepro PRO380-Mod
+    # files: [esphome/meters/modbus_janitza_b23.yaml]  # Untested: Janitza B23
+    # files: [esphome/meters/modbus_peacefair_pzem004tv30.yaml]  # Untested: Peacefair PZEM004TV30
+    # files: [esphome/meters/modbus_peacefair_pzem004tv4_0.yaml]  # Untested: Peacefair PZEM004TV4.0
+    # files: [esphome/meters/modbus_sbc_ale3.yaml]  # Untested: SBC ALE3
+    # files: [esphome/meters/modbus_sbc_ale3_2x.yaml]  # Untested: SBC ALE3 2x
+    # files: [esphome/meters/modbus_schneider_iem3150.yaml]  # Untested: Schneider iEM3150
+    # files: [esphome/meters/modbus_schneider_iem3155.yaml]  # Untested: Schneider iEM3155
+    # files: [esphome/meters/modbus_sdm230.yaml]  # Untested: SDM230
+    # files: [esphome/meters/modbus_sdm530.yaml]  # Untested: SDM530
+    # files: [esphome/meters/modbus_sdm630.yaml]  # Untested: SDM630
+    # files: [esphome/meters/modbus_sdm72d.yaml]  # Untested: SDM72D
+    # files: [esphome/meters/modbus_trovis_557x.yaml]  # Untested: Trovis 557x
 
 esphome:
   name: smartmeter

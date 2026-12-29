@@ -1,0 +1,141 @@
+# Janitza B23. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Janitza B23 (MODBus)")
+#   +1,3,m,0,9600,Janitza,1,1,01034A38,01034A3A,01034A3C,01034A4C,01034A4E,01034A50,01034A72,01034A7A,01034A82
+#   1,010304ffffffff@i0:1,Voltage L1-N,V,Voltage_L1-N,2
+#   1,010304ffffffff@i1:1,Voltage L2-N,V,Voltage_L2-N,2
+#   1,010304ffffffff@i2:1,Voltage L3-N,V,Voltage_L3-N,2
+#   1,010304ffffffff@i3:1,Real power L1-N,W,Real_power_L1-N,2
+#   1,010304ffffffff@i4:1,Real power L2-N,W,Real_power_L2-N,2
+#   1,010304ffffffff@i5:1,Real power L3-N,W,Real_power_L3-N,2
+#   1,010304ffffffff@i6:1,Real energy L3,Wh,Real_energy_L3,2
+#   1,010304ffffffff@i7:1,Real energy L3-consumed,Wh,Real_energy_L3_consumed,2
+#   1,010304ffffffff@i8:1,Real energy L3-delivered,Wh,Real_energy_L3_delivered,2
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_1
+    address: 1
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_l1_n
+    name: "Voltage L1-N"
+    register_type: holding
+    address: 0x4A38
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_l2_n
+    name: "Voltage L2-N"
+    register_type: holding
+    address: 0x4A3A
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: voltage_l3_n
+    name: "Voltage L3-N"
+    register_type: holding
+    address: 0x4A3C
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: real_power_l1_n
+    name: "Real power L1-N"
+    register_type: holding
+    address: 0x4A4C
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: real_power_l2_n
+    name: "Real power L2-N"
+    register_type: holding
+    address: 0x4A4E
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: real_power_l3_n
+    name: "Real power L3-N"
+    register_type: holding
+    address: 0x4A50
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: real_energy_l3
+    name: "Real energy L3"
+    register_type: holding
+    address: 0x4A72
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "Wh"
+    device_class: energy
+    state_class: total_increasing
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: real_energy_l3_consumed
+    name: "Real energy L3-consumed"
+    register_type: holding
+    address: 0x4A7A
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "Wh"
+    device_class: energy
+    state_class: total_increasing
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: real_energy_l3_delivered
+    name: "Real energy L3-delivered"
+    register_type: holding
+    address: 0x4A82
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "Wh"
+    device_class: energy
+    state_class: total_increasing

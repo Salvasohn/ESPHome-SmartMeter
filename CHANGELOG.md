@@ -1,5 +1,9 @@
 # Changelog
 
+## 00.00.12 — 2026-12-29
+
+- Add 21 untested Modbus RTU definitions from the Tasmota documentation. Tested on ESPHome's host platform against a simulated device.
+
 ## 00.00.11 — 2026-12-29
 
 - Add 48 untested definitions for SML meters from the Tasmota documentation, listed as comments in the device configurations. Built and run on ESPHome's host platform with made-up telegrams; none tried on a meter.

@@ -1,0 +1,153 @@
+# Trovis 557x. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Trovis 557x (MODBus)")
+#   +1,3,m,0,19200,Trovis,1,2,rF7030009000E,rF703001C0004,F703006A
+#   1,F7031CSSss@i0:10,Außentemp.,°C,Temp_Outside,1
+#   1,F7031CxxxxxxxxxxxxSSss@i0:10,Vorlauftemp.,°C,Temp_Flow,1
+#   1,F7031CxxxxxxxxxxxxxxxxxxxxxxxxxxxxSSss@i0:10,Rücklauftemp.,°C,Temp_Return,1
+#   1,F7031CxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxSSss@i0:10,Speichertemp.,°C,Temp_Vessel,1
+#   1,F70308UUuu@i1:1,MesswertImp-h,imp/h,Metric_ImpH,0
+#   1,F70308xxxxUUuu@i1:100,Messwertm3-h,m³/h,Metric_M3H,2
+#   1,F70308xxxxxxxxUUuu@i1:10,AA10-10V,V,Metric_AA10,1
+#   1,F70308xxxxxxxxxxxxUUuu@i1:10,AA20-10V,V,Metric_AA20,1
+#   1,F70304UUuu@i2:1,StellsignalRk1,%,CtrlSig_RK1,0
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 19200
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_247
+    address: 247
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: outside_temperature
+    name: "Outside temperature"
+    register_type: holding
+    address: 0x0009
+    value_type: S_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: flow_temperature
+    name: "Flow temperature"
+    register_type: holding
+    address: 0x000C
+    value_type: S_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: return_temperature
+    name: "Return temperature"
+    register_type: holding
+    address: 0x0010
+    value_type: S_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: storage_temperature
+    name: "Storage temperature"
+    register_type: holding
+    address: 0x0016
+    value_type: S_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: pulse_rate
+    name: "Pulse rate"
+    register_type: holding
+    address: 0x001C
+    value_type: U_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "imp/h"
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: flow_rate
+    name: "Flow rate"
+    register_type: holding
+    address: 0x001D
+    value_type: U_WORD
+    accuracy_decimals: 2
+    unit_of_measurement: "m³/h"
+    device_class: volume_flow_rate
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: aa10_10v
+    name: "AA10-10V"
+    register_type: holding
+    address: 0x001E
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: aa20_10v
+    name: "AA20-10V"
+    register_type: holding
+    address: 0x001F
+    value_type: U_WORD
+    accuracy_decimals: 1
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_247
+    id: control_signal_1
+    name: "Control signal 1"
+    register_type: holding
+    address: 0x006A
+    value_type: U_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "%"
+    state_class: measurement

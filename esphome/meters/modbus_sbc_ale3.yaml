@@ -1,0 +1,270 @@
+# SBC ALE3. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "SBC ALE3 (MODBus)")
+#   +1,3,M,1,9600,SBC,1,1,02030023,02030028,0203002d,02030025,0203002a,0203002f,02030032,02030027,0203002c,02030031,02030021,02030015,02030018
+#   1,020304UUuu@i0:1,Spannung L1,V,Voltage_L1,0
+#   1,020304UUuu@i1:1,Spannung L2,V,Voltage_L2,0
+#   1,020304UUuu@i2:1,Spannung L3,V,Voltage_L3,0
+#   1,020304xxxxUUuu@i0:10,Strom L1,A,Current_L1,2
+#   1,020304xxxxUUuu@i1:10,Strom L2,A,Current_L2,2
+#   1,020304xxxxUUuu@i2:10,Strom L3,A,Current_L3,2
+#   1,020304UUuu@i3:100,Leistung L1,kW,Power_L1,3
+#   1,020304UUuu@i4:100,Leistung L2,kW,Power_L2,3
+#   1,020304UUuu@i5:100,Leistung L3,kW,Power_L3,3
+#   1,020304UUuu@i6:100,Leistung Total,kW,Power_Total,3
+#   1,020304xxxxSSss@i3:100,BlindLeistung L1,kVAr,ReaktivePower_L1,3
+#   1,020304xxxxSSss@i4:100,BlindLeistung L2,kVAr,ReaktivePower_L2,3
+#   1,020304xxxxSSss@i5:100,BlindLeistung L3,kVAr,ReaktivePower_L3,3
+#   1,020304xxxxSSss@i6:100,BLeistung Total,kVAr,ReaktivePower_Total,3
+#   1,020304UUuu@i7:100,CosPhi L1,,CosPhi_L1,2
+#   1,020304UUuu@i8:100,CosPhi L2,,CosPhi_L2,2
+#   1,020304UUuu@i9:100,CosPhi L3,,CosPhi_L3,2
+#   1,020304UUuuUUuu@i10:100,T2 Wert,kWh,T2_Value,2
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 9600
+  parity: EVEN
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_2
+    address: 2
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: voltage_l1
+    name: "Voltage L1"
+    register_type: holding
+    address: 0x0023
+    value_type: U_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: voltage_l2
+    name: "Voltage L2"
+    register_type: holding
+    address: 0x0028
+    value_type: U_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: voltage_l3
+    name: "Voltage L3"
+    register_type: holding
+    address: 0x002D
+    value_type: U_WORD
+    accuracy_decimals: 0
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: current_l1
+    name: "Current L1"
+    register_type: holding
+    address: 0x0024
+    value_type: U_WORD
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: current_l2
+    name: "Current L2"
+    register_type: holding
+    address: 0x0029
+    value_type: U_WORD
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: current_l3
+    name: "Current L3"
+    register_type: holding
+    address: 0x002E
+    value_type: U_WORD
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+    filters:
+      - multiply: 0.1
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: power_l1
+    name: "Power L1"
+    register_type: holding
+    address: 0x0025
+    value_type: U_WORD
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: power_l2
+    name: "Power L2"
+    register_type: holding
+    address: 0x002A
+    value_type: U_WORD
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: power_l3
+    name: "Power L3"
+    register_type: holding
+    address: 0x002F
+    value_type: U_WORD
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: power_total
+    name: "Power Total"
+    register_type: holding
+    address: 0x0032
+    value_type: U_WORD
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: reactive_power_l1
+    name: "Reactive power L1"
+    register_type: holding
+    address: 0x0026
+    value_type: S_WORD
+    accuracy_decimals: 3
+    unit_of_measurement: "kvar"
+    device_class: reactive_power
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: reactive_power_l2
+    name: "Reactive power L2"
+    register_type: holding
+    address: 0x002B
+    value_type: S_WORD
+    accuracy_decimals: 3
+    unit_of_measurement: "kvar"
+    device_class: reactive_power
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: reactive_power_l3
+    name: "Reactive power L3"
+    register_type: holding
+    address: 0x0030
+    value_type: S_WORD
+    accuracy_decimals: 3
+    unit_of_measurement: "kvar"
+    device_class: reactive_power
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: reactive_power_total
+    name: "Reactive power total"
+    register_type: holding
+    address: 0x0033
+    value_type: S_WORD
+    accuracy_decimals: 3
+    unit_of_measurement: "kvar"
+    device_class: reactive_power
+    state_class: measurement
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: cosphi_l1
+    name: "CosPhi L1"
+    register_type: holding
+    address: 0x0027
+    value_type: U_WORD
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: cosphi_l2
+    name: "CosPhi L2"
+    register_type: holding
+    address: 0x002C
+    value_type: U_WORD
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: cosphi_l3
+    name: "CosPhi L3"
+    register_type: holding
+    address: 0x0031
+    value_type: U_WORD
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.01
+  - platform: modbus_controller
+    modbus_controller_id: device_2
+    id: energy_tariff_2
+    name: "Energy tariff 2"
+    register_type: holding
+    address: 0x0021
+    value_type: U_DWORD
+    accuracy_decimals: 2
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+    filters:
+      - multiply: 0.01

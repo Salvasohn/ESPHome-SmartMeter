@@ -1,0 +1,200 @@
+# Schneider iEM3155. Untested: not verified on any device.
+#
+# Modbus RTU: needs an RS485 transceiver, not the IR reading head.
+# Generated from the script in the Tasmota documentation:
+# https://tasmota.github.io/docs/Smart-Meter-Interface/ (section "Schneider iEM3155 (MODBus)")
+#   +1,3,m,0,19200,iEM3155,1,1,0103B02D,0103B02B,01030BF3,01030BED,01030BEF,01030BF1,01030BD3,01030BD5,01030BD7,01030BB7,01030BB9,01030BBB,01030C0B,01030C25
+#   1,010304ffffffff@i0:1,Gesamteinspeisung,kWh,Gesamteinspeisung,0
+#   1,010304ffffffff@i1:1,Gesamtverbrauch,kWh,Gesamtverbrauch,0
+#   1,010304ffffffff@i2:0.001,Momentanverbrauch,W,Momentanverbrauch,0
+#   1,010304ffffffff@i3:1,L1 Wirkenergie,kW,L1Wirkenergie,3
+#   1,010304ffffffff@i4:1,L2 Wirkenergie,kW,L2Wirkenergie,3
+#   1,010304ffffffff@i5:1,L3 Wirkenergie,kW,L3Wirkenergie,3
+#   1,010304ffffffff@i6:1,L1 Spannung,V,L1Spannung,0
+#   1,010304ffffffff@i7:1,L2 Spannung,V,L2Spannung,0
+#   1,010304ffffffff@i8:1,L3 Spannung,V,L3Spannung,0
+#   1,010304ffffffff@i9:1,L1 Strom,A,L1Strom,2
+#   1,010304ffffffff@i10:1,L2 Strom,A,L2Strom,2
+#   1,010304ffffffff@i11:1,L3 Strom,A,L3Strom,2
+#   1,010304ffffffff@i12:1,Leistungsfaktor,,Leistungsfaktor,2
+#   1,010304ffffffff@i13:1,Frequenz,Hz,Frequenz,0
+#
+# Needs the substitutions rx_pin and report_interval. Set tx_pin, and for a
+# transceiver without automatic direction control add flow_control_pin to modbus.
+
+substitutions:
+  tx_pin: GPIO4
+
+uart:
+  id: meter_uart
+  rx_pin: ${rx_pin}
+  tx_pin: ${tx_pin}
+  baud_rate: 19200
+  parity: NONE
+  stop_bits: 1
+
+modbus:
+  id: meter_bus
+  uart_id: meter_uart
+  # flow_control_pin: GPIO3
+
+modbus_controller:
+  - id: device_1
+    address: 1
+    modbus_id: meter_bus
+    update_interval: ${report_interval}
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_export_total
+    name: "Energy export total"
+    register_type: holding
+    address: 0xB02D
+    value_type: FP32
+    accuracy_decimals: 0
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: energy_import_total
+    name: "Energy import total"
+    register_type: holding
+    address: 0xB02B
+    value_type: FP32
+    accuracy_decimals: 0
+    unit_of_measurement: "kWh"
+    device_class: energy
+    state_class: total_increasing
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power
+    name: "Power"
+    register_type: holding
+    address: 0x0BF3
+    value_type: FP32
+    accuracy_decimals: 0
+    unit_of_measurement: "W"
+    device_class: power
+    state_class: measurement
+    filters:
+      - multiply: 1000
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l1_active_energy
+    name: "L1 active energy"
+    register_type: holding
+    address: 0x0BED
+    value_type: FP32
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l2_active_energy
+    name: "L2 active energy"
+    register_type: holding
+    address: 0x0BEF
+    value_type: FP32
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l3_active_energy
+    name: "L3 active energy"
+    register_type: holding
+    address: 0x0BF1
+    value_type: FP32
+    accuracy_decimals: 3
+    unit_of_measurement: "kW"
+    device_class: power
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l1_spannung
+    name: "L1 Spannung"
+    register_type: holding
+    address: 0x0BD3
+    value_type: FP32
+    accuracy_decimals: 0
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l2_spannung
+    name: "L2 Spannung"
+    register_type: holding
+    address: 0x0BD5
+    value_type: FP32
+    accuracy_decimals: 0
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l3_spannung
+    name: "L3 Spannung"
+    register_type: holding
+    address: 0x0BD7
+    value_type: FP32
+    accuracy_decimals: 0
+    unit_of_measurement: "V"
+    device_class: voltage
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l1_strom
+    name: "L1 Strom"
+    register_type: holding
+    address: 0x0BB7
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l2_strom
+    name: "L2 Strom"
+    register_type: holding
+    address: 0x0BB9
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: l3_strom
+    name: "L3 Strom"
+    register_type: holding
+    address: 0x0BBB
+    value_type: FP32
+    accuracy_decimals: 2
+    unit_of_measurement: "A"
+    device_class: current
+    state_class: measurement
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: power_factor
+    name: "Power factor"
+    register_type: holding
+    address: 0x0C0B
+    value_type: FP32
+    accuracy_decimals: 2
+  - platform: modbus_controller
+    modbus_controller_id: device_1
+    id: frequency
+    name: "Frequency"
+    register_type: holding
+    address: 0x0C25
+    value_type: FP32
+    accuracy_decimals: 0
+    unit_of_measurement: "Hz"
+    device_class: frequency
+    state_class: measurement

@@ -32,7 +32,20 @@ They differ from the Itron file:
 - entity names are derived from the OBIS codes;
 - the scaler of the telegram is applied, as Tasmota does, so compare the first readings with the meter's display.
 
-Not covered: the meters and devices that the documentation reads by other means (ASCII OBIS, Modbus, M-Bus, encrypted DLMS, CAN, VBus, eBus, raw).
+## Modbus devices (untested)
+
+The `modbus_*.yaml` files in [`esphome/meters/`](esphome/meters/) define 21 meters, inverters and controllers read over Modbus RTU, converted from the same documentation. **None has been tried on a device.**
+
+The bitShake reading head cannot read them. You need an ESP32 with an RS485 transceiver:
+
+| Substitution | Default | Meaning |
+| --- | --- | --- |
+| `rx_pin` | set in the device file | receive pin, adjust to your board |
+| `tx_pin` | GPIO4 | transmit pin |
+
+A transceiver without automatic direction control also needs `flow_control_pin` in the `modbus` section of the meter file. Only reading is implemented; check baud rate, parity and device address against your device.
+
+Not covered: Modbus TCP (Fronius, SMA), the JANZ C3801 (its register widths do not follow Modbus), and everything the documentation reads by other means (ASCII OBIS, M-Bus, encrypted DLMS, CAN, VBus, eBus, raw).
 
 ## Installation
 
@@ -147,7 +160,8 @@ Test (Linux):
 
 ```bash
 python3 esphome/tests/test_spike_filter.py
-python3 esphome/tests/test_sml_meters.py   # all untested meters, about 10 minutes
+python3 esphome/tests/test_sml_meters.py      # all untested SML meters, about 10 minutes
+python3 esphome/tests/test_modbus_meters.py   # all Modbus packages
 ```
 
 Repository rules: [AGENTS.md](AGENTS.md).
