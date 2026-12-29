@@ -16,11 +16,15 @@ The unit runs Tasmota 13.0.0 with the template `{"NAME":"ESP32","GPIO":[0,0,0,0,
 
 9600 baud, binary SML, not encrypted, sent by the meter without a request.
 
-## First installation from Tasmota
+## Installation from Tasmota
 
-Not tried in this project. Before changing anything:
+Before changing anything, save the Tasmota settings (**Configuration → Backup Configuration**) and the script, and read the whole flash over USB with `esptool read-flash` if possible: it is the way back to Tasmota.
 
-- save the Tasmota settings (**Configuration → Backup Configuration**) and the script,;
-- read the whole flash over USB with `esptool read-flash` if the board is reachable that way: it is the way back to Tasmota.
+**Over USB (recommended):** write the ESPHome factory image. It brings ESPHome's partition table, so later updates go over Wi-Fi as usual.
 
-Then write the ESPHome factory image over USB. Do not upload it through Tasmota's web update: Tasmota uses a different partition layout.
+**Over Tasmota's web update:** the unit keeps Tasmota's partitions. ESPHome then logs `OTA updates are impossible` and cannot update itself. To update:
+
+1. Restart into Tasmota's safeboot: press **Restart in safe mode** in Home Assistant, or interrupt power 10 times in a row, each time within 60 s after it started.
+2. In the safeboot web page, upload the **OTA format** image built by ESPHome under **Firmware Upgrade**.
+
+Observed on the owner's unit: the installation from Tasmota runs and logs the warning above. The safeboot update path follows from ESPHome's source and is not yet tried.

@@ -7,7 +7,7 @@
 #   1,77070100100700ff@1,Leistung,W,Power_curr,0
 #   1,77070100020800ff@1000,Erzeugung,kWh,Total_out,4
 # It differs from Tasmota's documented "Iskra AM550", which is encrypted DLMS.
-# Status: build only, not verified on hardware.
+# Status: telegrams are received on the owner's unit; readings not yet verified.
 #
 # Needs the substitutions rx_pin and report_interval.
 uart:
@@ -25,6 +25,8 @@ text_sensor:
     sml_id: meter
     name: "Meter number"
     obis_code: "1-0:96.1.0"
+    # The ID is binary; sent as text it breaks the Home Assistant connection.
+    format: hex
     entity_category: diagnostic
 
 sensor:
