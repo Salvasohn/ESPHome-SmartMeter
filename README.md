@@ -25,6 +25,7 @@ Reader: [bitShake SmartMeterReader AIR](https://www.amazon.de/dp/B0CCMXSPVX), se
 | Energy export | 1-0:2.8.0 | kWh |
 | Power | 1-0:16.7.0 | W |
 | Meter number | 1-0:96.1.0 | text |
+| Invalid values | — | count since start |
 
 Values are published at most every `report_interval` (10 s). If nothing arrives, check the position of the reading head.
 
@@ -38,6 +39,8 @@ Implausible values from the meter are dropped before they reach Home Assistant; 
 | Power outside that range is dropped | `max_power_kw` | 30 |
 | A larger power change between two telegrams must be seen twice | `max_power_step_w` | 5000 |
 | A rejected energy value that stays is accepted after | `confirm_count` telegrams | 10 |
+
+**Invalid values** counts every dropped value and every telegram with a checksum error since the last start. Each one is logged as a `spike_filter` warning with the reason, the value, the last accepted value, the difference, the time since then and the allowed limit. A power step over `max_power_step_w` that the next telegram confirms is real and is not counted.
 
 After a start the energy sensors wait for three matching telegrams. A wrong value inside the plausible range cannot be recognised.
 

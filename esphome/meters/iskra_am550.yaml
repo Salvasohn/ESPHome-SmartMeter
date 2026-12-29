@@ -22,6 +22,12 @@ substitutions:
   # A larger power change between two telegrams must be seen twice.
   max_power_step_w: "5000"
   confirm_count: "10"
+
+# Dropped values and damaged telegrams since the last start.
+globals:
+  - id: invalid_count
+    type: uint32_t
+    initial_value: "0"
 uart:
   id: meter_uart
   rx_pin: ${rx_pin}
@@ -31,6 +37,14 @@ uart:
 sml:
   id: meter
   uart_id: meter_uart
+  on_data:
+    - lambda: |-
+        if (!valid) {
+          id(invalid_count)++;
+          ESP_LOGW("spike_filter",
+                   "Telegram: checksum error, %u bytes dropped (invalid values: %u)",
+                   static_cast<unsigned>(bytes.size()), static_cast<unsigned>(id(invalid_count)));
+        }
 
 text_sensor:
   - platform: sml
@@ -71,18 +85,38 @@ sensor:
             last_ms = now;
             return x;
           }
-          seen = (seen > 0 && fits(candidate, candidate_ms)) ? seen + 1 : 1;
+          const bool repeats = seen > 0 && fits(candidate, candidate_ms);
+          // At a start there is no accepted value: an unrepeated one is the error.
+          if (std::isnan(last) && seen > 0 && !repeats) {
+            id(invalid_count)++;
+            ESP_LOGW("spike_filter",
+                     "Energy import: unconfirmed start value %.4f kWh dropped, next is %.4f kWh (invalid values: %u)",
+                     candidate, x, static_cast<unsigned>(id(invalid_count)));
+          }
+          seen = repeats ? seen + 1 : 1;
           candidate = x;
           candidate_ms = now;
           // After a start three matching values are enough.
-          if (seen >= (std::isnan(last) ? 3 : ${confirm_count})) {
+          const int needed = std::isnan(last) ? 3 : ${confirm_count};
+          if (seen >= needed) {
+            if (!std::isnan(last))
+              ESP_LOGW("spike_filter", "Energy import: %.4f kWh accepted after %d matching values, was %.4f kWh", x, seen,
+                       last);
             seen = 0;
             last = x;
             last_ms = now;
             return x;
           }
-          if (!std::isnan(last))
-            ESP_LOGW("spike_filter", "Energy import: dropped %.4f kWh, last %.4f kWh", x, last);
+          if (!std::isnan(last)) {
+            id(invalid_count)++;
+            const float elapsed = (now - last_ms) / 1000.0f;
+            ESP_LOGW("spike_filter",
+                     "Energy import: %s; got %.4f kWh, last %.4f kWh, step %+.4f kWh in %.1f s, allowed 0 to %.4f kWh, "
+                     "seen %d/%d (invalid values: %u)",
+                     x < last ? "register fell" : "register rose too fast", x, last, x - last, elapsed,
+                     ${max_power_kw} * elapsed / 3600.0f + 0.01f, seen, needed,
+                     static_cast<unsigned>(id(invalid_count)));
+          }
           return {};
       - throttle: ${report_interval}
   - platform: sml
@@ -111,18 +145,38 @@ sensor:
             last_ms = now;
             return x;
           }
-          seen = (seen > 0 && fits(candidate, candidate_ms)) ? seen + 1 : 1;
+          const bool repeats = seen > 0 && fits(candidate, candidate_ms);
+          // At a start there is no accepted value: an unrepeated one is the error.
+          if (std::isnan(last) && seen > 0 && !repeats) {
+            id(invalid_count)++;
+            ESP_LOGW("spike_filter",
+                     "Energy export: unconfirmed start value %.4f kWh dropped, next is %.4f kWh (invalid values: %u)",
+                     candidate, x, static_cast<unsigned>(id(invalid_count)));
+          }
+          seen = repeats ? seen + 1 : 1;
           candidate = x;
           candidate_ms = now;
           // After a start three matching values are enough.
-          if (seen >= (std::isnan(last) ? 3 : ${confirm_count})) {
+          const int needed = std::isnan(last) ? 3 : ${confirm_count};
+          if (seen >= needed) {
+            if (!std::isnan(last))
+              ESP_LOGW("spike_filter", "Energy export: %.4f kWh accepted after %d matching values, was %.4f kWh", x, seen,
+                       last);
             seen = 0;
             last = x;
             last_ms = now;
             return x;
           }
-          if (!std::isnan(last))
-            ESP_LOGW("spike_filter", "Energy export: dropped %.4f kWh, last %.4f kWh", x, last);
+          if (!std::isnan(last)) {
+            id(invalid_count)++;
+            const float elapsed = (now - last_ms) / 1000.0f;
+            ESP_LOGW("spike_filter",
+                     "Energy export: %s; got %.4f kWh, last %.4f kWh, step %+.4f kWh in %.1f s, allowed 0 to %.4f kWh, "
+                     "seen %d/%d (invalid values: %u)",
+                     x < last ? "register fell" : "register rose too fast", x, last, x - last, elapsed,
+                     ${max_power_kw} * elapsed / 3600.0f + 0.01f, seen, needed,
+                     static_cast<unsigned>(id(invalid_count)));
+          }
           return {};
       - throttle: ${report_interval}
   - platform: sml
@@ -136,16 +190,39 @@ sensor:
     filters:
       - lambda: |-
           static float last = NAN, candidate = NAN;
+          static uint32_t last_ms = 0;
+          const uint32_t now = millis();
+          // A held back jump that the next value does not repeat was a spike.
+          if (!std::isnan(candidate) && !(std::abs(x - candidate) <= ${max_power_step_w})) {
+            id(invalid_count)++;
+            ESP_LOGW("spike_filter",
+                     "Power: isolated jump; got %.0f W, last %.0f W, step %+.0f W, limit %.0f W, next value %.0f W "
+                     "(invalid values: %u)",
+                     candidate, last, candidate - last, static_cast<float>(${max_power_step_w}), x,
+                     static_cast<unsigned>(id(invalid_count)));
+            candidate = NAN;
+          }
           if (std::abs(x) > ${max_power_kw} * 1000.0f) {
-            ESP_LOGW("spike_filter", "Power: dropped %.0f W", x);
+            id(invalid_count)++;
+            ESP_LOGW("spike_filter",
+                     "Power: out of range; got %.0f W, limit %.0f W, last %.0f W, %.1f s ago (invalid values: %u)", x,
+                     ${max_power_kw} * 1000.0f, last, (now - last_ms) / 1000.0f,
+                     static_cast<unsigned>(id(invalid_count)));
             return {};
           }
-          if (!std::isnan(last) && std::abs(x - last) > ${max_power_step_w} &&
-              !(std::abs(x - candidate) <= ${max_power_step_w})) {
+          if (!std::isnan(last) && std::isnan(candidate) && std::abs(x - last) > ${max_power_step_w}) {
             candidate = x;
             return {};
           }
           candidate = NAN;
           last = x;
+          last_ms = now;
           return x;
       - throttle: ${report_interval}
+  - platform: template
+    name: "Invalid values"
+    lambda: return id(invalid_count);
+    update_interval: ${report_interval}
+    accuracy_decimals: 0
+    state_class: total_increasing
+    entity_category: diagnostic

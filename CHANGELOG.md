@@ -1,5 +1,9 @@
 # Changelog
 
+## 00.00.07 — 2026-12-29
+
+- Add the diagnostic sensor "Invalid values" and a detailed log warning for every dropped value or damaged telegram. Tested on the host platform.
+
 ## 00.00.06 — 2026-12-29
 
 - Add a spike filter for energy and power, tested on ESPHome's host platform with made-up telegrams. Not yet observed on hardware.
