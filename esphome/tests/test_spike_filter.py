@@ -68,7 +68,7 @@ def telegram(energy_kwh, power_w):
 
 
 def config(port):
-    meter = (ESPHOME / "meters" / "iskra_am550.yaml").read_text()
+    meter = (ESPHOME / "meters" / "itron_3hz.yaml").read_text()
     assert "  rx_pin: ${rx_pin}\n" in meter
     meter = meter.replace("  rx_pin: ${rx_pin}\n", f"  port: {port}\n")
     meter = meter.replace("substitutions:\n", 'substitutions:\n  report_interval: "0s"\n')
