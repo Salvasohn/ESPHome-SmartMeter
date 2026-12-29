@@ -1,7 +1,7 @@
 # ESPHome smart meter reader: the only file needed in the ESPHome dashboard.
 # The meter definition is fetched from the pinned tag of this repository.
 substitutions:
-  firmware_version: "00.00.05"
+  firmware_version: "00.00.06"
   # IR receiver of the bitShake SmartMeterReader AIR.
   rx_pin: GPIO5
   # Shortest time between two published values.

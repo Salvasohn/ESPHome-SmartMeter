@@ -7,9 +7,21 @@
 #   1,77070100100700ff@1,Leistung,W,Power_curr,0
 #   1,77070100020800ff@1000,Erzeugung,kWh,Total_out,4
 # It differs from Tasmota's documented "Iskra AM550", which is encrypted DLMS.
-# Status: telegrams are received on the owner's unit; readings not yet verified.
+# Status: readings confirmed by the owner with 00.00.05; the spike filter is
+# tested on the host only.
 #
 # Needs the substitutions rx_pin and report_interval.
+#
+# Spike filter: the meter now and then sends implausible values. They are
+# dropped here, before they reach Home Assistant. A dropped value that keeps
+# coming back is accepted after `confirm_count` telegrams, so a real change (or
+# a first value that was wrong) does not block the sensor for good.
+substitutions:
+  # Highest power the connection can carry, in either direction.
+  max_power_kw: "30"
+  # A larger power change between two telegrams must be seen twice.
+  max_power_step_w: "5000"
+  confirm_count: "10"
 uart:
   id: meter_uart
   rx_pin: ${rx_pin}
@@ -42,8 +54,37 @@ sensor:
     device_class: energy
     state_class: total_increasing
     filters:
-      - throttle: ${report_interval}
       - multiply: 0.0001
+      # A register never falls and grows no faster than max_power_kw allows.
+      - lambda: |-
+          static float last = NAN, candidate = NAN;
+          static uint32_t last_ms = 0, candidate_ms = 0;
+          static int seen = 0;
+          const uint32_t now = millis();
+          auto fits = [&](float base, uint32_t since) {
+            const float step = x - base;
+            return step >= 0 && step <= ${max_power_kw} * ((now - since) / 3600000.0f) + 0.01f;
+          };
+          if (!std::isnan(last) && fits(last, last_ms)) {
+            seen = 0;
+            last = x;
+            last_ms = now;
+            return x;
+          }
+          seen = (seen > 0 && fits(candidate, candidate_ms)) ? seen + 1 : 1;
+          candidate = x;
+          candidate_ms = now;
+          // After a start three matching values are enough.
+          if (seen >= (std::isnan(last) ? 3 : ${confirm_count})) {
+            seen = 0;
+            last = x;
+            last_ms = now;
+            return x;
+          }
+          if (!std::isnan(last))
+            ESP_LOGW("spike_filter", "Energy import: dropped %.4f kWh, last %.4f kWh", x, last);
+          return {};
+      - throttle: ${report_interval}
   - platform: sml
     sml_id: meter
     name: "Energy export"
@@ -53,8 +94,37 @@ sensor:
     device_class: energy
     state_class: total_increasing
     filters:
-      - throttle: ${report_interval}
       - multiply: 0.0001
+      # A register never falls and grows no faster than max_power_kw allows.
+      - lambda: |-
+          static float last = NAN, candidate = NAN;
+          static uint32_t last_ms = 0, candidate_ms = 0;
+          static int seen = 0;
+          const uint32_t now = millis();
+          auto fits = [&](float base, uint32_t since) {
+            const float step = x - base;
+            return step >= 0 && step <= ${max_power_kw} * ((now - since) / 3600000.0f) + 0.01f;
+          };
+          if (!std::isnan(last) && fits(last, last_ms)) {
+            seen = 0;
+            last = x;
+            last_ms = now;
+            return x;
+          }
+          seen = (seen > 0 && fits(candidate, candidate_ms)) ? seen + 1 : 1;
+          candidate = x;
+          candidate_ms = now;
+          // After a start three matching values are enough.
+          if (seen >= (std::isnan(last) ? 3 : ${confirm_count})) {
+            seen = 0;
+            last = x;
+            last_ms = now;
+            return x;
+          }
+          if (!std::isnan(last))
+            ESP_LOGW("spike_filter", "Energy export: dropped %.4f kWh, last %.4f kWh", x, last);
+          return {};
+      - throttle: ${report_interval}
   - platform: sml
     sml_id: meter
     name: "Power"
@@ -64,4 +134,18 @@ sensor:
     device_class: power
     state_class: measurement
     filters:
+      - lambda: |-
+          static float last = NAN, candidate = NAN;
+          if (std::abs(x) > ${max_power_kw} * 1000.0f) {
+            ESP_LOGW("spike_filter", "Power: dropped %.0f W", x);
+            return {};
+          }
+          if (!std::isnan(last) && std::abs(x - last) > ${max_power_step_w} &&
+              !(std::abs(x - candidate) <= ${max_power_step_w})) {
+            candidate = x;
+            return {};
+          }
+          candidate = NAN;
+          last = x;
+          return x;
       - throttle: ${report_interval}

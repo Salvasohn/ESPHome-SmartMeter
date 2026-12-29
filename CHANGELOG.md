@@ -1,5 +1,10 @@
 # Changelog
 
+## 00.00.06 — 2026-12-29
+
+- Add a spike filter for energy and power, tested on ESPHome's host platform with made-up telegrams. Not yet observed on hardware.
+- Owner confirms the readings of 00.00.05.
+
 ## 00.00.05 — 2026-12-29
 
 - Fix: energy import and export were 10 times too high (seen on hardware). ESPHome's `sml` does not apply the telegram's scaler; the factor to kWh is now 0.0001.
