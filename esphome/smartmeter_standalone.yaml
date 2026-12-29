@@ -1,7 +1,7 @@
 # ESPHome smart meter reader: the only file needed in the ESPHome dashboard.
 # The meter definition is fetched from the pinned tag of this repository.
 substitutions:
-  firmware_version: "00.00.03"
+  firmware_version: "00.00.04"
   # IR receiver of the bitShake SmartMeterReader AIR.
   rx_pin: GPIO5
   # Shortest time between two published values.
@@ -48,3 +48,10 @@ wifi:
     password: !secret fallback_ap_password
 
 captive_portal:
+
+# On a unit converted from Tasmota over the air this restarts into Tasmota's
+# safeboot, the only way to update it without USB.
+button:
+  - platform: safe_mode
+    name: "Restart in safe mode"
+    entity_category: config

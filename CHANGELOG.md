@@ -1,5 +1,10 @@
 # Changelog
 
+## 00.00.04 — 2026-12-29
+
+- Fix: send the meter number as hex. As binary text it made Home Assistant drop the connection in a loop, so no value arrived (seen on hardware with 00.00.03).
+- Add the button "Restart in safe mode" and document updating a unit converted from Tasmota over the air.
+
 ## 00.00.03 — 2026-12-29
 
 - **The owner's meter sends unencrypted SML**, as its running Tasmota script shows. Replace the encrypted DLMS decoder with ESPHome's `sml` component: energy import and export, power, meter number.
